@@ -124,6 +124,11 @@ export const FAULT_GLOSSARY = [
     severity: 'High',
   },
   {
+    standard: 'Feeder Fault',
+    pattern: /\b(feeder\s*problem|feeder-la\s*problem|feeder\s*fault|feeder\s*issue|11\s*kv\s*problem|ht\s*problem)\b/i,
+    severity: 'High',
+  },
+  {
     standard: 'Damaged Pole',
     pattern: /\b(pole\s*damage|kambam\s*saainjiduchu|post\s*udanjirukku|pole\s*bent|vehicle\s*hit\s*pole|kambam\s*odinjiduchu)\b/i,
     severity: 'High',
@@ -193,6 +198,11 @@ const TAMIL_UNICODE_MAPPINGS = [
   ['வேலூர்', 'Vellore'],
 
   // Multi-word electrical/fault terms
+  ['கம்பி விழுந்துடுச்சு', 'kambi arunthuduchu'],
+  ['கம்பி அறுந்து போச்சு', 'kambi arunthuduchu'],
+  ['கம்பியா வந்துடுச்சு', 'kambi arunthuduchu'],
+  ['கம்பி அறுந்துடுச்சு', 'kambi arunthuduchu'],
+  ['கம்பி வந்துடுச்சு', 'kambi arunthuduchu'],
   ['லைன் பிரச்சனை', 'line problem'],
   ['லைன் ப்ராப்ளம்', 'line problem'],
   ['கரண்ட் அடிக்குது', 'current adikkuthu'],
@@ -223,13 +233,24 @@ const TAMIL_UNICODE_MAPPINGS = [
   // Commands & confirmations
   ['வேலை முடிஞ்சது', 'work completed'],
   ['முடிஞ்சிடுச்சு', 'work completed'],
+  ['லாக் பண்ணுங்க', 'confirm'],
+  ['லாக் பண்ணு', 'confirm'],
   ['கன்ஃபார்ம்', 'confirm'],
+  ['கன்ஃபர்ம்', 'confirm'],
+  ['கன்பார்ம்', 'confirm'],
+  ['பண்ணுங்க', 'confirm'],
+  ['கன்பர்ம்', 'confirm'],
   ['வேண்டாம்', 'cancel'],
   ['கேன்சல்', 'cancel'],
+  ['கான்சல்', 'cancel'],
+  ['வேணாம்', 'cancel'],
   ['இல்லை', 'illa'],
   ['ஆமாம்', 'confirm'],
+  ['ரத்து', 'cancel'],
+  ['யெஸ்', 'confirm'],
   ['ஆமா', 'confirm'],
   ['இல்ல', 'illa'],
+  ['ஓகே', 'confirm'],
   ['சரி', 'confirm'],
 ];
 
@@ -240,12 +261,23 @@ export function normalizeMishearings(text) {
   if (!text) return '';
   let s = text;
 
+  // 0. Broad Tamil ASR phonetic variants for snapped overhead wire (before single-word "கம்பி" mapping)
+  s = s.replace(
+    /கம்பி(?:யா)?\s*(?:அறுந்த|அழுத|விழுந்த|உடைஞ்ச|உடைந்த|வந்துட|கட்)[^\s.,!?]*/gu,
+    'kambi arunthuduchu'
+  );
+
   // 1. Tamil Unicode -> Tanglish pass (before Latin phonetic rules)
   for (const [tamil, tanglish] of TAMIL_UNICODE_MAPPINGS) {
     if (s.includes(tamil)) {
       s = s.split(tamil).join(` ${tanglish} `);
     }
   }
+
+  // Convert attached or space-separated Tamil locative suffixes into `-la`
+  s = s.replace(/([A-Za-z0-9]+)\s*(?:யிலே|யில|யில்|இலே|இல|இல்|லேயே|லயே|ல|ல்)(?=\s|$|[.,!?])/g, '$1 -la');
+  s = s.replace(/(?:யிலே|யில|யில்|லேயே|லயே)(?=\s|$)/g, ' -la');
+  s = s.replace(/(ர்|ம்|ன்|ட்|ப்|க்)ல(?=\s|$)/g, '$1 -la');
   s = s.replace(/\s+/g, ' ').trim();
 
   // 2. Web Speech API mishearing for "TC" (Distribution Transformer)
@@ -255,6 +287,9 @@ export function normalizeMishearings(text) {
   
   // "PC" or "DC" when followed by fault or electrical equipment
   s = s.replace(/\b(pc|dc)\s+(fault|oil|leak|fuse|kambi|trip|spark)\b/gi, 'transformer $2');
+
+  // Web Speech API mishearing for "feeder": "peter", "peeter", "beater", "leader", "fider"
+  s = s.replace(/\b(peter|peeter|beater|leader|fider)\s*(problem|fault|issue|trip|tripped|cut|off|line|la|-la|fuse|phase)\b/gi, 'feeder $2');
 
   // Web Speech API mishearing for "fuse": "piyush", "fees", "foods", "fewz"
   s = s.replace(/\b(piyush|fees|foods|fewz)\s*(pochu|poi|cut|adichirukku|burn|out|blow|blown)\b/gi, 'fuse $2');
@@ -268,6 +303,41 @@ export function normalizeMishearings(text) {
 
   return s;
 }
+
+const CHENNAI_NEIGHBORHOODS = [
+  ['guindy', 'Guindy'],
+  ['velachery', 'Velachery'],
+  ['adyar', 'Adyar'],
+  ['mylapore', 'Mylapore'],
+  ['ambattur', 'Ambattur'],
+  ['tambaram', 'Tambaram'],
+  ['royapettah', 'Royapettah'],
+  ['kodambakkam', 'Kodambakkam'],
+  ['nungambakkam', 'Nungambakkam'],
+  ['porur', 'Porur'],
+  ['perambur', 'Perambur'],
+  ['chromepet', 'Chromepet'],
+  ['royapuram', 'Royapuram'],
+  ['saidapet', 'Saidapet'],
+  ['egmore', 'Egmore'],
+  ['triplicane', 'Triplicane'],
+  ['pallavaram', 'Pallavaram'],
+  ['avadi', 'Avadi'],
+  ['thiruvanmiyur', 'Thiruvanmiyur'],
+  ['sholinganallur', 'Sholinganallur'],
+  ['alwarpet', 'Alwarpet'],
+  ['teynampet', 'Teynampet'],
+  ['kilpauk', 'Kilpauk'],
+  ['purasawalkam', 'Purasawalkam'],
+  ['vadapalani', 'Vadapalani'],
+  ['ashok nagar', 'Ashok Nagar'],
+  ['kk nagar', 'KK Nagar'],
+  ['besant nagar', 'Besant Nagar'],
+  ['perungudi', 'Perungudi'],
+  ['medavakkam', 'Medavakkam'],
+  ['poonamallee', 'Poonamallee'],
+  ['koyambedu', 'Koyambedu'],
+];
 
 /**
  * City-appropriate simulated GPS coordinates for Tamil Nadu DISCOM sections
@@ -367,7 +437,7 @@ export function getCityGpsCoordinates(location) {
     };
   }
 
-  if (loc.includes('chennai') || loc.includes('guindy') || loc.includes('velachery') || loc.includes('adyar') || loc.includes('mylapore') || loc.includes('ambattur') || loc.includes('tambaram')) {
+  if (loc.includes('chennai') || CHENNAI_NEIGHBORHOODS.some(([key]) => loc.includes(key))) {
     return {
       lat: Number((13.0827 + (Math.random() * 0.003 - 0.0015)).toFixed(4)),
       lng: Number((80.2707 + (Math.random() * 0.003 - 0.0015)).toFixed(4)),
@@ -453,20 +523,10 @@ export function getDispatcherSection(ticketOrLocation) {
   if (lower.includes('anna nagar') || lower.includes('shanthi colony') || lower.includes('tower park')) {
     return 'AE/Distribution/Anna Nagar';
   }
-  if (lower.includes('guindy')) {
-    return 'AE/Distribution/Guindy';
-  }
-  if (lower.includes('velachery')) {
-    return 'AE/Distribution/Velachery';
-  }
-  if (lower.includes('adyar')) {
-    return 'AE/Distribution/Adyar';
-  }
-  if (lower.includes('ambattur')) {
-    return 'AE/Distribution/Ambattur';
-  }
-  if (lower.includes('tambaram')) {
-    return 'AE/Distribution/Tambaram';
+  for (const [key, label] of CHENNAI_NEIGHBORHOODS) {
+    if (lower.includes(key)) {
+      return `AE/Distribution/${label}`;
+    }
   }
   if (lower.includes('chennai')) {
     return 'AE/Distribution/Chennai Central';
@@ -539,14 +599,15 @@ export function detectTicketClosure(text) {
  * and strips trailing single-letter phase prefixes.
  * Returns null if no recognizable location exists (never hallucinates Anna Nagar).
  */
-export function extractLocation(rawText) {
+export function extractLocation(rawText, options = {}) {
   if (!rawText) return null;
+  const { strictKnownOnly = false } = options;
 
   const normalized = normalizeMishearings(rawText);
 
   // 1. Strict, bounded locality matcher: matches known locality keywords and optional street ordinal/specifier
   // Stops strictly before arbitrary text, electrical terms, or system messages
-  const locRegex = /\b((?:[A-Za-z0-9\.\-']+\s+)*(?:Nagar|Street|St|Road|Rd|Cross|Salai|Colony|Sector|Main\s*Road|Avenue|Lane|Bazaar|Bus\s*Stand|Substation|Simmakkal|Gandhipuram|Velachery|Adyar|Mylapore|Guindy|Ambattur|Tambaram|Madurai|Coimbatore|Kovai|Tiruchy|Trichy|Tiruchirappalli|Salem|Tirunelveli|Nellai|Palayamkottai|Erode|Perundurai|Vellore|Katpadi|Thanjavur|Dindigul|Tiruppur|Kanchipuram|Karur|Namakkal|Cuddalore|Villupuram|Nagercoil|Kumbakonam|Hosur|Pollachi|Pudur|Palayam|Puram|Kottai|Patti|Pettai|Koil|Kovil|Market|Junction|Circle|Gate)(?:\s+(?:(?:1st|2nd|3rd|4th|5th|6th|7th|8th|9th|10th|[0-9]+(?:st|nd|rd|th)?|first|second|third|fourth|fifth)\s+(?:Street|Main\s*Road|Cross|Lane|Salai|St|Rd|Avenue)|(?:East|West|North|South|Extension|Extn|Sector\s*[0-9]+|Block\s*[A-Z0-9]+)))?)\b/i;
+  const locRegex = /\b((?:[A-Za-z0-9\.\-']+\s+)*(?:Nagar|Street|St|Road|Rd|Cross|Salai|Colony|Sector|Main\s*Road|Avenue|Lane|Bazaar|Bus\s*Stand|Substation|Simmakkal|Gandhipuram|Velachery|Adyar|Mylapore|Guindy|Ambattur|Tambaram|Royapettah|Kodambakkam|Nungambakkam|Porur|Perambur|Chromepet|Royapuram|Saidapet|Egmore|Triplicane|Pallavaram|Avadi|Thiruvanmiyur|Sholinganallur|Alwarpet|Teynampet|Kilpauk|Purasawalkam|Vadapalani|Ashok\s*Nagar|KK\s*Nagar|Besant\s*Nagar|Perungudi|Medavakkam|Poonamallee|Koyambedu|Madurai|Coimbatore|Kovai|Tiruchy|Trichy|Tiruchirappalli|Salem|Tirunelveli|Nellai|Palayamkottai|Erode|Perundurai|Vellore|Katpadi|Thanjavur|Dindigul|Tiruppur|Kanchipuram|Karur|Namakkal|Cuddalore|Villupuram|Nagercoil|Thoothukudi|Tuticorin|Kumbakonam|Hosur|Pollachi|Pudur|Palayam|Puram|Kottai|Patti|Pettai|Koil|Kovil|Market|Junction|Circle|Gate)(?:\s+(?:(?:1st|2nd|3rd|4th|5th|6th|7th|8th|9th|10th|[0-9]+(?:st|nd|rd|th)?|first|second|third|fourth|fifth)\s+(?:Street|Main\s*Road|Cross|Lane|Salai|St|Rd|Avenue)|(?:East|West|North|South|Extension|Extn|Sector\s*[0-9]+|Block\s*[A-Z0-9]+)))?)\b/i;
 
   // Delimiter tokens that mark the end of the location segment
   const delimiterPattern = /\b(-?la|feeder|tc|pc|dc|transformer|dtr|[ryb][- ]?phase|phase|fuse|kambi|line|overhead\s*line|oil|earth|spark|trip|problem|fault)\b/i;
@@ -569,7 +630,7 @@ export function extractLocation(rawText) {
     }
   } else if (locMatch) {
     locationCandidate = locMatch[1];
-  } else if (delimiterCandidate) {
+  } else if (!strictKnownOnly && delimiterCandidate) {
     locationCandidate = delimiterCandidate;
   }
 
@@ -606,6 +667,12 @@ export function extractLocation(rawText) {
       return w.charAt(0).toUpperCase() + w.slice(1);
     })
     .join(' ');
+
+  // Clean trailing punctuation and any residual locative suffixes
+  cleanLoc = cleanLoc
+    .replace(/(?:\s*-?\s*la|\s+(?:ல|யில|இல|யில்|இல்|ல்|லயே|லேயே))+$/iu, '')
+    .replace(/[.,-]+$/, '')
+    .trim();
 
   // Reject non-location words and electrical voltage/capacity ratings
   const NON_LOCATION_WORDS = /^(hi|hello|hey|test|sari|ok|okay|yes|no|problem|fault|issue|line|lines|wire|wires|kambi|feeder|tc|pc|dc|dtr|lt|ht|transformer|pole|post|kambam|fuse|piyush|fees|phase|phases|r-phase|y-phase|b-phase|spark|oil|earth|trip|current|shock|status|pending|repair|clear|cutout|meter|service|work|completed|done|report|offline|mode|enabled|disabled|sync|synced|same|confirm|confirmed|11kv|22kv|33kv|63kva|100kva|250kva)$/i;
@@ -680,6 +747,7 @@ export function parseSpokenFault(rawTranscript, options = {}) {
   const {
     existingTicketId = null,
     confidence = 0.94,
+    noiseThreshold = 0.70,
     gpsOverride = null,
     timestampOverride = null,
   } = options;
@@ -727,34 +795,46 @@ export function parseSpokenFault(rawTranscript, options = {}) {
     };
   }
 
-  // 5. Ambiguity / Missing fault detection
-  // If user provided a location, but didn't specify fault or equipment
-  const isMissingFault = Boolean(location && !faultType && !equipment);
-  const isAmbiguous = isMissingFault || (!faultType && equipment);
-
-  // 6. City-appropriate GPS based on extracted locality (Madurai, Coimbatore, Salem, Chennai)
-  const defaultGps = getCityGpsCoordinates(location);
-
-  const ticketId = existingTicketId || `TNPDCL-2026-${Math.floor(100 + Math.random() * 900)}`;
-
-  // Determine initial status based on confidence
-  let initialStatus = 'Pending';
-  if (confidence < 0.70) {
-    initialStatus = 'Needs Review';
-  }
-
-  // Equipment resolution based on fault type if not explicitly spoken
+  // 5. Equipment resolution based on fault type if not explicitly spoken
   let resolvedEquipment = equipment;
   if (!resolvedEquipment) {
     if (faultType === 'Blown Fuse' || faultType === 'Transformer Fault' || faultType === 'Oil Leakage') {
       resolvedEquipment = 'Distribution Transformer';
-    } else if (faultType === 'Feeder Tripped') {
+    } else if (faultType === 'Feeder Tripped' || faultType === 'Feeder Fault') {
       resolvedEquipment = '11kV Feeder';
     } else if (faultType === 'Damaged Pole') {
       resolvedEquipment = 'Distribution Pole';
     } else {
       resolvedEquipment = 'LT Distribution Line';
     }
+  }
+
+  // 6. Bidirectional Ambiguity Detection:
+  // 6a. Fault/equipment detected, but NO location spoken -> ask for location instead of "Field Location Unspecified"
+  if (!location && (faultType || equipment)) {
+    return {
+      safetyBlocked: false,
+      unparseable: false,
+      isMissingLocation: true,
+      pendingFault: faultType || null,
+      pendingEquipment: resolvedEquipment || null,
+      rawFaultText: rawTranscript,
+    };
+  }
+
+  // 6b. Location spoken, but NO fault or equipment detected -> ask for fault
+  const isMissingFault = Boolean(location && !faultType && !equipment);
+  const isAmbiguous = isMissingFault || (!faultType && equipment);
+
+  // 7. City-appropriate GPS based on extracted locality (Madurai, Coimbatore, Salem, Chennai)
+  const defaultGps = getCityGpsCoordinates(location);
+
+  const ticketId = existingTicketId || `TNPDCL-2026-${Math.floor(100 + Math.random() * 900)}`;
+
+  // Determine initial status based on confidence
+  let initialStatus = 'Pending';
+  if (confidence < noiseThreshold) {
+    initialStatus = 'Needs Review';
   }
 
   // 10-field strict JSON Ticket
@@ -829,8 +909,13 @@ export function applyTargetedCorrection(currentTicket, correctionTranscript) {
     changes.push({ field: 'fault_type', label: SPOKEN_FIELD_LABELS.fault_type, value: newFault });
   }
 
-  // Check Location correction
-  const newLoc = extractLocation(correctionTranscript);
+  // Check Location correction (strip leading correction/negation filler words and require strict known locality/suffix)
+  const cleanedForLocation = normalized
+    .replace(/^(?:(?:illa|illai|no|not|nah|change|make|set|update|it|actually|sir|to)\b[\s,.:-]*)+/gi, '')
+    .trim();
+  const newLoc = cleanedForLocation
+    ? extractLocation(cleanedForLocation, { strictKnownOnly: true })
+    : null;
   if (newLoc && newLoc !== currentTicket.location) {
     updated.location = newLoc;
     updated.gps = getCityGpsCoordinates(newLoc);

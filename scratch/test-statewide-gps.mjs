@@ -3,7 +3,9 @@ import {
   getDispatcherSection,
   isConfirmation,
   isCancellation,
-  applyTargetedCorrection
+  applyTargetedCorrection,
+  extractLocation,
+  normalizeMishearings
 } from '../src/utils/parser.js';
 
 console.log('=== TEST 1: 8 TAMIL NADU CITIES/DISTRICTS LOOKUP ===');
@@ -133,6 +135,96 @@ const kvSummaryOk =
   kvCorrection.changeSummary === 'equipment to 11kV Feeder and fault type to Feeder Tripped';
 console.log(`Correction ("11kV feeder trip") -> Location: "${kvCorrection.updatedTicket.location}", Summary: "${kvCorrection.changeSummary}" [${kvLocPreserved && kvSummaryOk ? 'PASS' : 'FAIL'}]`);
 if (!kvLocPreserved || !kvSummaryOk) allPassed = false;
+
+console.log('\n=== TEST 10: CHENNAI NEIGHBORHOOD CLARIFICATION (Royapettah) ===');
+const royapettahResult = parseSpokenFault('Royapettah');
+const royaLocOk = royapettahResult.ticket?.location === 'Royapettah';
+const royaMissingFaultOk = royapettahResult.isMissingFault === true && royapettahResult.unparseable === false;
+console.log(`Input: "Royapettah" -> Location: "${royapettahResult.ticket?.location}", isMissingFault: ${royapettahResult.isMissingFault} [${royaLocOk && royaMissingFaultOk ? 'PASS' : 'FAIL'}]`);
+if (!royaLocOk || !royaMissingFaultOk) allPassed = false;
+
+console.log('\n=== TEST 11: PHONETIC FEEDER REPAIR & CLARIFICATION GUARD (Madurai Peter problem) ===');
+const normalizedPeter = normalizeMishearings('Peter problem');
+const strictUnknownLoc = extractLocation('Piter problem', { strictKnownOnly: true });
+const maduraiPeter = parseSpokenFault('Madurai Peter problem');
+const peterNormOk = normalizedPeter === 'feeder problem';
+const strictGuardOk = strictUnknownLoc === null;
+const maduraiLocOk = maduraiPeter.ticket?.location === 'Madurai';
+const maduraiEquipOk = maduraiPeter.ticket?.equipment === '11kV Feeder';
+const maduraiFaultOk = maduraiPeter.ticket?.fault_type === 'Feeder Fault';
+console.log(`normalizeMishearings("Peter problem") -> "${normalizedPeter}" [${peterNormOk ? 'PASS' : 'FAIL'}]`);
+console.log(`extractLocation("Piter problem", { strictKnownOnly: true }) -> ${strictUnknownLoc} [${strictGuardOk ? 'PASS' : 'FAIL'}]`);
+console.log(`parseSpokenFault("Madurai Peter problem") -> Loc: "${maduraiPeter.ticket?.location}", Equip: "${maduraiPeter.ticket?.equipment}", Fault: "${maduraiPeter.ticket?.fault_type}" [${maduraiLocOk && maduraiEquipOk && maduraiFaultOk ? 'PASS' : 'FAIL'}]`);
+if (!peterNormOk || !strictGuardOk || !maduraiLocOk || !maduraiEquipOk || !maduraiFaultOk) allPassed = false;
+
+console.log('\n=== TEST 12: TA-IN UNPARSEABLE & CLARIFICATION REGRESSION ===');
+const unparseableTa = parseSpokenFault('கேக்குதா');
+const taUnparseableOk = unparseableTa.unparseable === true && unparseableTa.ticket === undefined;
+const maduraiTa = parseSpokenFault('மதுரை');
+const taMaduraiOk = maduraiTa.ticket?.location === 'Madurai' && maduraiTa.isMissingFault === true;
+console.log(`parseSpokenFault("கேக்குதா") -> unparseable: ${unparseableTa.unparseable}, ticket: ${unparseableTa.ticket} [${taUnparseableOk ? 'PASS' : 'FAIL'}]`);
+console.log(`parseSpokenFault("மதுரை") -> Location: "${maduraiTa.ticket?.location}", isMissingFault: ${maduraiTa.isMissingFault} [${taMaduraiOk ? 'PASS' : 'FAIL'}]`);
+if (!taUnparseableOk || !taMaduraiOk) allPassed = false;
+
+console.log('\n=== TEST 13: TA-IN CONFIRM/CANCEL VARIANTS & NOISE THRESHOLD ===');
+const taConfirmVariant = isConfirmation('கன்பார்ம்');
+const taCancelVariant = isCancellation('வேணாம்');
+const taThresholdTicket = parseSpokenFault('மதுரை பியூஸ் பிராப்ளம்', { confidence: 0.64, noiseThreshold: 0.50 });
+const taStatusOk = taThresholdTicket.ticket?.status === 'Pending';
+const scenario2NeedsReview = parseSpokenFault('Anna Nagar fuse pochu', { confidence: 0.58, noiseThreshold: 0.70 });
+const scenario2StatusOk = scenario2NeedsReview.ticket?.status === 'Needs Review';
+console.log(`isConfirmation("கன்பார்ம்"): ${taConfirmVariant} [${taConfirmVariant ? 'PASS' : 'FAIL'}], isCancellation("வேணாம்"): ${taCancelVariant} [${taCancelVariant ? 'PASS' : 'FAIL'}]`);
+console.log(`parseSpokenFault("மதுரை பியூஸ் பிராப்ளம்", { confidence: 0.64, noiseThreshold: 0.50 }) -> status: "${taThresholdTicket.ticket?.status}" [${taStatusOk ? 'PASS' : 'FAIL'}]`);
+console.log(`Scenario 2 (0.58 < 0.70) -> status: "${scenario2NeedsReview.ticket?.status}" [${scenario2StatusOk ? 'PASS' : 'FAIL'}]`);
+if (!taConfirmVariant || !taCancelVariant || !taStatusOk || !scenario2StatusOk) allPassed = false;
+
+console.log('\n=== TEST 14: CORRECTION NEGATION FILLER GUARD (Illa B-phase on Madurai draft) ===');
+const maduraiBase = parseSpokenFault('மதுரை பியூஸ் பிராப்ளம்').ticket;
+const bPhaseCorrection = applyTargetedCorrection(maduraiBase, 'Illa B-phase');
+const bPhaseOk = bPhaseCorrection.updatedTicket.phase === 'B-Phase';
+const maduraiKeptOk = bPhaseCorrection.updatedTicket.location === 'Madurai';
+console.log(`applyTargetedCorrection(Madurai, "Illa B-phase") -> Location: "${bPhaseCorrection.updatedTicket.location}", Phase: "${bPhaseCorrection.updatedTicket.phase}" [${bPhaseOk && maduraiKeptOk ? 'PASS' : 'FAIL'}]`);
+if (!bPhaseOk || !maduraiKeptOk) allPassed = false;
+
+console.log('\n=== TEST 15: TAMIL LOCATIVE SUFFIXES & KAMBI ASR MISHEARING ===');
+const velloreLoc = extractLocation('Vellore ல');
+const maduraiLoc = extractLocation('Madurai யில');
+const velloreFault = parseSpokenFault('வேலூர்ல கம்பியா வந்துடுச்சு');
+const maduraiFault = parseSpokenFault('மதுரையில பியூஸ் போயிடுச்சு');
+const velloreLocStripOk = velloreLoc === 'Vellore' && maduraiLoc === 'Madurai';
+const velloreLocFaultOk =
+  velloreFault.ticket?.location === 'Vellore' &&
+  velloreFault.ticket?.fault_type === 'Snapped Overhead Line';
+const maduraiLocFaultOk =
+  maduraiFault.ticket?.location === 'Madurai' &&
+  maduraiFault.ticket?.fault_type === 'Blown Fuse';
+console.log(`extractLocation("Vellore ல") -> "${velloreLoc}", extractLocation("Madurai யில") -> "${maduraiLoc}" [${velloreLocStripOk ? 'PASS' : 'FAIL'}]`);
+console.log(`parseSpokenFault("வேலூர்ல கம்பியா வந்துடுச்சு") -> Loc: "${velloreFault.ticket?.location}", Fault: "${velloreFault.ticket?.fault_type}" [${velloreLocFaultOk ? 'PASS' : 'FAIL'}]`);
+console.log(`parseSpokenFault("மதுரையில பியூஸ் போயிடுச்சு") -> Loc: "${maduraiFault.ticket?.location}", Fault: "${maduraiFault.ticket?.fault_type}" [${maduraiLocFaultOk ? 'PASS' : 'FAIL'}]`);
+if (!velloreLocStripOk || !velloreLocFaultOk || !maduraiLocFaultOk) allPassed = false;
+
+console.log('\n=== TEST 16: BIDIRECTIONAL CLARIFICATION (MISSING LOCATION) & KAMBI ASR VARIANTS ===');
+const lineMissingLoc = parseSpokenFault('லைன் ப்ராப்ளம்');
+const lineMissingOk = lineMissingLoc.isMissingLocation === true && lineMissingLoc.ticket === undefined;
+const kambiAzhuthuMissingLoc = parseSpokenFault('கம்பி அழுதுடுச்சு');
+const kambiAzhuthuOk =
+  kambiAzhuthuMissingLoc.isMissingLocation === true &&
+  kambiAzhuthuMissingLoc.pendingFault === 'Snapped Overhead Line';
+const kambiCutMissingLoc = parseSpokenFault('கம்பி கட் ஆயிடுச்சு');
+const kambiCutOk =
+  kambiCutMissingLoc.isMissingLocation === true &&
+  kambiCutMissingLoc.pendingFault === 'Snapped Overhead Line';
+const mergedLoc = extractLocation('வேலூர்');
+const mergedWire = parseSpokenFault(`${mergedLoc} -la ${kambiAzhuthuMissingLoc.rawFaultText}`);
+const mergedOk =
+  mergedWire.ticket?.location === 'Vellore' &&
+  mergedWire.ticket?.equipment === 'LT Distribution Line' &&
+  mergedWire.ticket?.fault_type === 'Snapped Overhead Line';
+console.log(`parseSpokenFault("லைன் ப்ராப்ளம்") -> isMissingLocation: ${lineMissingLoc.isMissingLocation}, ticket: ${lineMissingLoc.ticket} [${lineMissingOk ? 'PASS' : 'FAIL'}]`);
+console.log(`parseSpokenFault("கம்பி அழுதுடுச்சு") -> isMissingLocation: ${kambiAzhuthuMissingLoc.isMissingLocation}, pendingFault: "${kambiAzhuthuMissingLoc.pendingFault}" [${kambiAzhuthuOk ? 'PASS' : 'FAIL'}]`);
+console.log(`parseSpokenFault("கம்பி கட் ஆயிடுச்சு") -> isMissingLocation: ${kambiCutMissingLoc.isMissingLocation}, pendingFault: "${kambiCutMissingLoc.pendingFault}" [${kambiCutOk ? 'PASS' : 'FAIL'}]`);
+console.log(`Merged ("வேலூர்" + "கம்பி அழுதுடுச்சு") -> Loc: "${mergedWire.ticket?.location}", Equip: "${mergedWire.ticket?.equipment}", Fault: "${mergedWire.ticket?.fault_type}" [${mergedOk ? 'PASS' : 'FAIL'}]`);
+if (!lineMissingOk || !kambiAzhuthuOk || !kambiCutOk || !mergedOk) allPassed = false;
 
 if (allPassed) {
   console.log('\n🎉 ALL STATEWIDE GPS, TAMIL UNICODE & CORRECTION TESTS PASSED DETERMINISTICALLY!');

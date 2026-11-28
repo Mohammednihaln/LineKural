@@ -22,6 +22,94 @@ import {
   ChevronUp
 } from 'lucide-react';
 
+const UI_COPY = {
+  en: {
+    title: 'Lineman Hands-Free Voice Terminal',
+    subtitle: 'Usable with Voltage-Rated Gloves, in Traffic Noise & Tanglish Dialects',
+    spacebarStart: 'Spacebar = Start',
+    spacebarStop: 'Spacebar = Stop',
+    orbSpeaking: 'SPEAKING...',
+    orbTapToStop: 'TAP TO STOP',
+    orbProcessing: 'PROCESSING...',
+    orbListening: 'LISTENING...',
+    orbSpeakNow: 'SPEAK NOW',
+    orbIdleTitle: 'TAP TO SPEAK',
+    orbIdleSub: '1-CLICK HANDS-FREE',
+    micLevel: 'Mic Level:',
+    micActive: 'Voice Active',
+    micWaiting: 'Waiting...',
+    pillSpeaking: 'Speaking in Earpiece... (Mic paused)',
+    pillProcessing: 'Processing voice audio...',
+    pillAwaitingConfirm: 'Waiting for Confirm: Say "Confirm", "Illa B-phase", or "Cancel"',
+    pillClarifySuffix: 'noted! Speak fault (fuse, TC, line)...',
+    pillListening: 'Listening... Speak fault details into mic',
+    pillIdle: 'Tap once or press Spacebar for hands-free reporting',
+    spokenLabel: 'Spoken in Earpiece:',
+    transcriptHeading: 'Live Spoken Voice Transcript',
+    confidenceLabel: 'Confidence:',
+    transcriptIdlePlaceholder: 'Awaiting lineman voice input... (Click mic button or press Spacebar)',
+    transcriptListeningPlaceholder: 'Listening... Speak into your microphone now (e.g., "Anna Nagar 3rd St feeder-la R-phase fuse pochu").',
+    processNowBtn: 'Process Spoken Voice Now',
+    sampleChipsHeader: '⚡ Tap to Speak Sample Phrases (Direct Voice Ingestion):',
+    noiseWarning: (attempt) =>
+      `High background noise detected (attempt ${attempt}/2). Auto-submit blocked for safety.`,
+    draftBadge: 'Active Spoken Draft',
+    awaitingConfirmBadge: 'Awaiting Spoken Confirmation',
+    fieldLocation: 'Location',
+    fieldEquipment: 'Equipment',
+    fieldPhase: 'Phase',
+    fieldPhaseUnmentioned: '— (Unmentioned)',
+    fieldFaultType: 'Fault Type',
+    fieldTelemetry: 'Field Telemetry (GPS & Time)',
+    readBackHeading: 'Lineman Confirmation Read-Back:',
+    confirmBtn: 'Confirm',
+    cancelBtn: 'Cancel',
+    correctionsLabel: 'Spoken Targeted Corrections:',
+  },
+  ta: {
+    title: 'லைன்மேன் குரல் முனையம்',
+    subtitle: 'கையுறைகள், சாலை இரைச்சல் & தமிழுக்கு ஏற்றது',
+    spacebarStart: 'Spacebar = தொடங்கு',
+    spacebarStop: 'Spacebar = நிறுத்து',
+    orbSpeaking: 'பேசுகிறது...',
+    orbTapToStop: 'நிறுத்த தட்டவும்',
+    orbProcessing: 'செயலாக்குகிறது...',
+    orbListening: 'கேட்கிறது...',
+    orbSpeakNow: 'இப்போது பேசுங்கள்',
+    orbIdleTitle: 'பேச தட்டவும்',
+    orbIdleSub: 'ஒரே தட்டில் பேசலாம்',
+    micLevel: 'ஒலி அளவு:',
+    micActive: 'குரல்',
+    micWaiting: 'காத்திருக்கிறது...',
+    pillSpeaking: 'பதில் பேசுகிறது... (மைக் இடைநிறுத்தம்)',
+    pillProcessing: 'குரல் செயலாக்கப்படுகிறது...',
+    pillAwaitingConfirm: 'உறுதி செய்ய: "சரி", "இல்ல B-phase", அல்லது "ரத்து" சொல்லுங்கள்',
+    pillClarifySuffix: 'குறிக்கப்பட்டது! பழுதை சொல்லுங்கள்...',
+    pillListening: 'கேட்கிறது... பழுதை தெளிவாகப் பேசுங்கள்',
+    pillIdle: 'தட்டவும் அல்லது Spacebar அழுத்தி பேசத் தொடங்கவும்',
+    spokenLabel: 'குரல் பதில்:',
+    transcriptHeading: 'நேரடி குரல் பதிவு',
+    confidenceLabel: 'துல்லியம்:',
+    transcriptIdlePlaceholder: 'இடம் மற்றும் பழுதை சொல்லுங்கள்...',
+    transcriptListeningPlaceholder: 'இடம் மற்றும் பழுதை சொல்லுங்கள்...',
+    processNowBtn: 'இப்போதே செயலாக்கு',
+    sampleChipsHeader: '⚡ மாதிரி குரல் வாக்கியங்கள் (தட்டவும்):',
+    noiseWarning: (attempt) => `அதிக இரைச்சல் உள்ளது (முயற்சி ${attempt}/2)`,
+    draftBadge: 'செயலில் உள்ள வரைவு',
+    awaitingConfirmBadge: 'உறுதிப்படுத்தல் காத்திருப்பு',
+    fieldLocation: 'இடம்',
+    fieldEquipment: 'சாதனம்',
+    fieldPhase: 'ஃபேஸ்',
+    fieldPhaseUnmentioned: '— (இல்லை)',
+    fieldFaultType: 'பழுது வகை',
+    fieldTelemetry: 'கள தகவல் (GPS & நேரம்)',
+    readBackHeading: 'உறுதிப்படுத்தல் வாசிப்பு:',
+    confirmBtn: 'உறுதி செய்',
+    cancelBtn: 'ரத்து செய்',
+    correctionsLabel: 'குரல் திருத்தங்கள்:',
+  },
+};
+
 export default function LinemanPanel({
   // Voice State & Controls
   sessionActive,
@@ -54,6 +142,8 @@ export default function LinemanPanel({
   const [showReviewerControls, setShowReviewerControls] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
+  const isTamil = recognitionLang === 'ta-IN';
+  const copy = UI_COPY[isTamil ? 'ta' : 'en'];
 
   // Spacebar key shortcut: starts hands-free session in IDLE, stops it when active
   useEffect(() => {
@@ -91,17 +181,17 @@ export default function LinemanPanel({
           <div className="flex items-center gap-2">
             <span className={`w-3 h-3 rounded-full ${sessionActive ? 'bg-cyan-400 animate-pulse' : 'bg-slate-600'}`}></span>
             <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-              Lineman Hands-Free Voice Terminal
+              {copy.title}
             </h2>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            Usable with Voltage-Rated Gloves, in Traffic Noise &amp; Tanglish Dialects
+            {copy.subtitle}
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap shrink-0">
-            Spacebar = {sessionActive ? 'Stop' : 'Start'}
+            {sessionActive ? copy.spacebarStop : copy.spacebarStart}
           </span>
         </div>
       </div>
@@ -187,28 +277,28 @@ export default function LinemanPanel({
                   {flowState === 'SPEAKING' ? (
                     <>
                       <Volume2 className="w-10 h-10 sm:w-14 sm:h-14 animate-bounce" />
-                      <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase mt-1">
-                        SPEAKING...
+                      <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase mt-1 text-center px-2">
+                        {copy.orbSpeaking}
                       </span>
                       <span className="text-[9px] font-mono opacity-80 mt-0.5">
-                        TAP TO STOP
+                        {copy.orbTapToStop}
                       </span>
                     </>
                   ) : flowState === 'PROCESSING' ? (
                     <>
                       <RotateCcw className="w-10 h-10 sm:w-14 sm:h-14 animate-spin" />
-                      <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase mt-1">
-                        PROCESSING...
+                      <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase mt-1 text-center px-2">
+                        {copy.orbProcessing}
                       </span>
                     </>
                   ) : (
                     <>
                       <Mic className="w-10 h-10 sm:w-14 sm:h-14 animate-bounce text-slate-950" />
-                      <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase mt-1 text-slate-950">
-                        STOP SESSION
+                      <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase mt-1 text-slate-950 text-center px-2">
+                        {copy.orbListening}
                       </span>
                       <span className="text-[9px] font-mono text-slate-900 mt-0.5 font-bold">
-                        HANDS-FREE ACTIVE
+                        {copy.orbSpeakNow}
                       </span>
                     </>
                   )}
@@ -216,11 +306,11 @@ export default function LinemanPanel({
               ) : (
                 <>
                   <Mic className="w-12 h-12 sm:w-16 sm:h-16 text-amber-400" />
-                  <span className="text-xs sm:text-sm font-black tracking-wider uppercase mt-1 text-slate-100">
-                    TAP TO SPEAK
+                  <span className="text-xs sm:text-sm font-black tracking-wider uppercase mt-1 text-slate-100 text-center px-2">
+                    {copy.orbIdleTitle}
                   </span>
-                  <span className="text-[10px] font-mono text-amber-400/90 mt-0.5">
-                    1-CLICK HANDS-FREE
+                  <span className="text-[10px] font-mono text-amber-400/90 mt-0.5 text-center px-2">
+                    {copy.orbIdleSub}
                   </span>
                 </>
               )}
@@ -232,7 +322,7 @@ export default function LinemanPanel({
             <div className="w-full max-w-xs mt-1 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono flex items-center justify-between gap-2 shadow-inner">
               <span className="text-slate-400 flex items-center gap-1.5 shrink-0">
                 <Activity className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Mic Level:</span>
+                <span>{copy.micLevel}</span>
               </span>
               <div className="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden flex">
                 <div 
@@ -243,7 +333,7 @@ export default function LinemanPanel({
                 />
               </div>
               <span className={`font-bold shrink-0 text-[10px] ${audioLevel > 10 ? 'text-emerald-400' : 'text-slate-400'}`}>
-                {audioLevel > 10 ? `${audioLevel}% (Voice Active)` : 'Waiting...'}
+                {audioLevel > 10 ? `${audioLevel}% (${copy.micActive})` : copy.micWaiting}
               </span>
             </div>
           )}
@@ -253,34 +343,38 @@ export default function LinemanPanel({
             {flowState === 'SPEAKING' ? (
               <div className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-amber-950/90 text-amber-300 border border-amber-500/60 flex items-center gap-2 shadow-lg shadow-amber-950/50 animate-pulse">
                 <Volume2 className="w-3.5 h-3.5 text-amber-400 animate-bounce" />
-                <span>Speaking in Earpiece... (Mic paused)</span>
+                <span>{copy.pillSpeaking}</span>
               </div>
             ) : flowState === 'PROCESSING' ? (
               <div className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 flex items-center gap-2 shadow-lg shadow-indigo-950/50 animate-pulse">
                 <RotateCcw className="w-3.5 h-3.5 text-indigo-400 animate-spin" />
-                <span>Processing voice audio...</span>
+                <span>{copy.pillProcessing}</span>
               </div>
             ) : flowState === 'LISTENING' ? (
               activeDraftTicket ? (
                 <div className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 flex items-center gap-2 shadow-lg shadow-emerald-950/50">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-                  <span>Waiting for Confirm: Say "Confirm", "Illa B-phase", or "Cancel"</span>
+                  <span>{copy.pillAwaitingConfirm}</span>
                 </div>
               ) : clarificationContext ? (
                 <div className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-amber-950/90 text-amber-300 border border-amber-500/60 flex items-center gap-2 shadow-lg shadow-amber-950/50 animate-pulse">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
-                  <span>{clarificationContext.location} noted! Speak fault (fuse, TC, line)...</span>
+                  <span>
+                    {clarificationContext.type === 'missing_location'
+                      ? `${clarificationContext.pendingFault || clarificationContext.pendingEquipment} noted! Speak location...`
+                      : `${clarificationContext.location} ${copy.pillClarifySuffix}`}
+                  </span>
                 </div>
               ) : (
                 <div className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-cyan-950/90 text-cyan-300 border border-cyan-500/60 flex items-center gap-2 shadow-lg shadow-cyan-950/50">
                   <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
-                  <span>Listening... Speak fault details into mic</span>
+                  <span>{copy.pillListening}</span>
                 </div>
               )
             ) : (
               <div className="px-3.5 py-1 rounded-full text-xs font-mono text-slate-400 bg-slate-950/60 border border-slate-800 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-slate-600"></span>
-                <span>Tap once or press Spacebar for hands-free reporting</span>
+                <span>{copy.pillIdle}</span>
               </div>
             )}
           </div>
@@ -305,7 +399,7 @@ export default function LinemanPanel({
                 <Volume2 className="w-4 h-4 animate-pulse" />
               </div>
               <div className="flex-1 text-xs">
-                <span className="text-cyan-400 font-bold font-mono">Spoken in Earpiece:</span>
+                <span className="text-cyan-400 font-bold font-mono">{copy.spokenLabel}</span>
                 <p className="text-white font-medium text-sm mt-0.5">"{spokenPromptText}"</p>
               </div>
             </div>
@@ -316,11 +410,11 @@ export default function LinemanPanel({
         <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <AudioLines className="w-3.5 h-3.5 text-amber-400" /> Live Spoken Voice Transcript
+              <AudioLines className="w-3.5 h-3.5 text-amber-400" /> {copy.transcriptHeading}
             </span>
             <div className="flex items-center gap-2">
               <span className="text-xs font-mono text-slate-400">
-                Confidence: <strong className={confidenceScore >= 0.7 ? 'text-emerald-400' : 'text-rose-400'}>
+                {copy.confidenceLabel} <strong className={confidenceScore >= 0.7 ? 'text-emerald-400' : 'text-rose-400'}>
                   {(confidenceScore * 100).toFixed(0)}%
                 </strong>
               </span>
@@ -337,10 +431,12 @@ export default function LinemanPanel({
               ) : (
                 <span className="text-slate-500 italic">
                   {sessionActive
-                    ? clarificationContext
-                      ? `Listening for ${clarificationContext.location} fault... Speak now (e.g., "R-phase fuse pochu", "TC-la oil leak").`
-                      : 'Listening... Speak into your microphone now (e.g., "Anna Nagar 3rd St feeder-la R-phase fuse pochu").'
-                    : 'Awaiting lineman voice input... (Click mic button or press Spacebar)'}
+                    ? !isTamil && clarificationContext
+                      ? clarificationContext.type === 'missing_location'
+                        ? `Listening for ${clarificationContext.pendingFault || clarificationContext.pendingEquipment} location... Speak now (e.g., "Madurai", "Anna Nagar 3rd Street").`
+                        : `Listening for ${clarificationContext.location} fault... Speak now (e.g., "R-phase fuse pochu", "TC-la oil leak").`
+                      : copy.transcriptListeningPlaceholder
+                    : copy.transcriptIdlePlaceholder}
                 </span>
               )}
             </div>
@@ -353,7 +449,7 @@ export default function LinemanPanel({
                   onClick={onForceProcess}
                   className="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer transition shadow active:scale-95"
                 >
-                  <Zap className="w-3.5 h-3.5" /> Process Spoken Voice Now
+                  <Zap className="w-3.5 h-3.5" /> {copy.processNowBtn}
                 </button>
               </div>
             )}
@@ -363,10 +459,42 @@ export default function LinemanPanel({
           {sessionActive && flowState === 'LISTENING' && !activeDraftTicket && (
             <div className="p-2 rounded-lg bg-slate-950/60 border border-slate-800 space-y-1.5">
               <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
-                ⚡ Tap to Speak Sample Phrases (Direct Voice Ingestion):
+                {copy.sampleChipsHeader}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {clarificationContext ? (
+                  clarificationContext.type === 'missing_location' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onProvideClarification('Anna Nagar 3rd Street')}
+                        className="px-2.5 py-1 rounded-md bg-cyan-900/70 hover:bg-cyan-800 text-cyan-200 text-xs font-mono border border-cyan-600 cursor-pointer font-bold"
+                      >
+                        ⚡ "Anna Nagar 3rd St"
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onProvideClarification('Madurai Simmakkal')}
+                        className="px-2.5 py-1 rounded-md bg-amber-900/70 hover:bg-amber-800 text-amber-200 text-xs font-mono border border-amber-600 cursor-pointer font-bold"
+                      >
+                        ⚡ "Madurai Simmakkal"
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onProvideClarification('Vellore Katpadi')}
+                        className="px-2.5 py-1 rounded-md bg-amber-900/70 hover:bg-amber-800 text-amber-200 text-xs font-mono border border-amber-600 cursor-pointer font-bold"
+                      >
+                        ⚡ "Vellore Katpadi"
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onProvideClarification('Coimbatore Gandhipuram')}
+                        className="px-2.5 py-1 rounded-md bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 text-xs font-mono border border-emerald-600 cursor-pointer font-bold"
+                      >
+                        ⚡ "Gandhipuram"
+                      </button>
+                    </>
+                  ) : (
                   <>
                     <button
                       type="button"
@@ -397,6 +525,7 @@ export default function LinemanPanel({
                       ⚡ "kambi arunthuduchu"
                     </button>
                   </>
+                  )
                 ) : (
                   <>
                     <button
@@ -455,13 +584,13 @@ export default function LinemanPanel({
               />
             </div>
             
-            {/* Warning when confidence is below 70% */}
-            {confidenceScore < 0.7 && confidenceScore > 0 && (
+            {/* Warning when low-confidence noise attempt is active */}
+            {noiseAttemptCount > 0 && (
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-rose-300 mt-2 p-2.5 rounded-xl bg-rose-950/40 border border-rose-800/60 font-medium">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
                   <span>
-                    High background noise detected (attempt {noiseAttemptCount || 1}/2). Auto-submit blocked for safety.
+                    {copy.noiseWarning(noiseAttemptCount || 1)}
                   </span>
                 </div>
                 <button
@@ -485,24 +614,34 @@ export default function LinemanPanel({
               </div>
               <div>
                 <h4 className="text-sm font-bold text-amber-300">
-                  {clarificationContext ? `Location Noted: ${clarificationContext.location}` : 'Hands-Free Fault Capture'}
+                  {clarificationContext.type === 'missing_location'
+                    ? `Fault Noted: ${clarificationContext.pendingFault || clarificationContext.pendingEquipment}`
+                    : `Location Noted: ${clarificationContext.location}`}
                 </h4>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  {clarificationContext
-                    ? `Speak the fault details for ${clarificationContext.location} into mic (e.g., "R-phase fuse pochu", "TC oil leak") or tap below:`
-                    : 'Speak naturally into your earpiece or tap a common category below:'}
+                  {clarificationContext.type === 'missing_location'
+                    ? `Speak the location or street for ${clarificationContext.pendingFault || clarificationContext.pendingEquipment} (e.g., "Madurai", "Anna Nagar 3rd Street") or tap below:`
+                    : `Speak the fault details for ${clarificationContext.location} into mic (e.g., "R-phase fuse pochu", "TC oil leak") or tap below:`}
                 </p>
               </div>
             </div>
 
             {/* Quick Choice Buttons for Lineman with Gloves */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-              {[
-                { label: 'Blown Fuse (Fuse pochu)', value: 'R-phase fuse pochu' },
-                { label: 'TC Problem / Oil Leak', value: 'TC-la oil leak' },
-                { label: 'Line Problem (Kambi issue)', value: 'line problem' },
-                { label: 'Snapped Wire (Kambi arunthu)', value: 'kambi arunthuduchu' },
-              ].map(({ label, value }) => (
+              {(clarificationContext.type === 'missing_location'
+                ? [
+                    { label: 'Anna Nagar 3rd St', value: 'Anna Nagar 3rd Street' },
+                    { label: 'Madurai Simmakkal', value: 'Madurai Simmakkal' },
+                    { label: 'Vellore Katpadi', value: 'Vellore Katpadi' },
+                    { label: 'Gandhipuram', value: 'Coimbatore Gandhipuram' },
+                  ]
+                : [
+                    { label: 'Blown Fuse (Fuse pochu)', value: 'R-phase fuse pochu' },
+                    { label: 'TC Problem / Oil Leak', value: 'TC-la oil leak' },
+                    { label: 'Line Problem (Kambi issue)', value: 'line problem' },
+                    { label: 'Snapped Wire (Kambi arunthu)', value: 'kambi arunthuduchu' },
+                  ]
+              ).map(({ label, value }) => (
                 <button
                   key={value}
                   onClick={() => onProvideClarification(value)}
@@ -523,17 +662,17 @@ export default function LinemanPanel({
                 <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-amber-500 text-slate-950">
                   {activeDraftTicket.ticket_id}
                 </span>
-                <span className="text-xs text-slate-300 font-semibold">Active Spoken Draft</span>
+                <span className="text-xs text-slate-300 font-semibold">{copy.draftBadge}</span>
               </div>
               <span className="text-xs font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/60">
-                Awaiting Spoken Confirmation
+                {copy.awaitingConfirmBadge}
               </span>
             </div>
 
             {/* 10 Fields Structured Layout */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400 uppercase font-mono text-[10px]">Location</span>
+                <span className="text-slate-400 uppercase font-mono text-[10px]">{copy.fieldLocation}</span>
                 <input
                   type="text"
                   value={activeDraftTicket.location || ''}
@@ -543,7 +682,7 @@ export default function LinemanPanel({
               </div>
 
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400 uppercase font-mono text-[10px]">Equipment</span>
+                <span className="text-slate-400 uppercase font-mono text-[10px]">{copy.fieldEquipment}</span>
                 <input
                   type="text"
                   value={activeDraftTicket.equipment || ''}
@@ -552,13 +691,13 @@ export default function LinemanPanel({
                 />
               </div>
 
-              <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400 uppercase font-mono text-[10px]">Phase</span>
-                <div className="flex items-center justify-between mt-1">
-                  <span className="text-cyan-300 font-mono font-bold text-sm">
-                    {activeDraftTicket.phase || <span className="text-slate-500 italic font-normal">— (Unmentioned)</span>}
+              <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 overflow-hidden">
+                <span className="text-slate-400 uppercase font-mono text-[10px]">{copy.fieldPhase}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+                  <span className="text-cyan-300 font-mono font-bold text-sm min-w-0">
+                    {activeDraftTicket.phase || <span className="text-slate-500 italic font-normal">{copy.fieldPhaseUnmentioned}</span>}
                   </span>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1 shrink-0">
                     {['R-Phase', 'Y-Phase', 'B-Phase'].map((p) => (
                       <button
                         key={p}
@@ -577,7 +716,7 @@ export default function LinemanPanel({
               </div>
 
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400 uppercase font-mono text-[10px]">Fault Type</span>
+                <span className="text-slate-400 uppercase font-mono text-[10px]">{copy.fieldFaultType}</span>
                 <input
                   type="text"
                   value={activeDraftTicket.fault_type || ''}
@@ -588,7 +727,7 @@ export default function LinemanPanel({
 
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 sm:col-span-2">
                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 uppercase">
-                  <span>Field Telemetry (GPS &amp; Time)</span>
+                  <span>{copy.fieldTelemetry}</span>
                   <span className="text-emerald-400">{activeDraftTicket.status} • {(activeDraftTicket.confidence_score * 100).toFixed(0)}% Conf</span>
                 </div>
                 <div className="text-[11px] text-slate-300 font-mono mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -600,9 +739,9 @@ export default function LinemanPanel({
 
             {/* Read-Back Prompt Display */}
             <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-              <span className="text-amber-400 font-bold block mb-1">Lineman Confirmation Read-Back:</span>
+              <span className="text-amber-400 font-bold block mb-1">{copy.readBackHeading}</span>
               <p className="text-slate-200 italic font-medium">
-                "{activeDraftTicket.location}, {activeDraftTicket.equipment}, {activeDraftTicket.phase ? activeDraftTicket.phase + ', ' : ''}{activeDraftTicket.fault_type}, repair pending. Confirm-aa?"
+                "{activeDraftTicket.location}, {activeDraftTicket.equipment}, {activeDraftTicket.phase ? activeDraftTicket.phase + ', ' : ''}{activeDraftTicket.fault_type}{isTamil ? ', repair pending. Confirm-aa?' : '. Confirm?'}"
               </p>
             </div>
 
@@ -615,7 +754,7 @@ export default function LinemanPanel({
                   className="sm:col-span-2 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-700/30 transition cursor-pointer active:scale-95"
                 >
                   <Check className="w-5 h-5 stroke-[3]" />
-                  <span>Confirm / Sari (சரி) • Or Speak "Confirm"</span>
+                  <span>{copy.confirmBtn}</span>
                 </button>
 
                 {/* Cancel Button */}
@@ -624,14 +763,14 @@ export default function LinemanPanel({
                   className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-rose-900/40 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95"
                 >
                   <X className="w-4 h-4" />
-                  <span>Cancel (ரத்து)</span>
+                  <span>{copy.cancelBtn}</span>
                 </button>
               </div>
 
               {/* Targeted Correction Quick Bar */}
               <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-slate-400 font-mono text-[11px] flex items-center gap-1">
-                  <Edit3 className="w-3.5 h-3.5 text-amber-400" /> Spoken Targeted Corrections:
+                  <Edit3 className="w-3.5 h-3.5 text-amber-400" /> {copy.correctionsLabel}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
@@ -785,7 +924,7 @@ export default function LinemanPanel({
 
               {/* SECTION 6: Fallback Tanglish Text Input Box */}
               <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between text-xs text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
                   <span>Fallback Manual Speech Simulator / Text Box:</span>
                   <span className="font-mono text-[11px]">Chennai / Kongu / Madurai Tanglish or தமிழ்</span>
                 </div>

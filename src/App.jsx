@@ -16,6 +16,8 @@ import {
 import { 
   parseSpokenFault, 
   extractLocation,
+  extractEquipment,
+  extractFaultType,
   normalizeMishearings,
   applyTargetedCorrection, 
   generateReadBackText, 
@@ -36,7 +38,12 @@ export default function App() {
   const [tickets, setTickets] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_TICKETS_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_TICKETS;
+      if (!saved) return INITIAL_TICKETS;
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return INITIAL_TICKETS;
+      return parsed.filter(
+        (t) => t && t.ticket_id && !isNaN(Date.parse(t.timestamp))
+      );
     } catch {
       return INITIAL_TICKETS;
     }
@@ -104,6 +111,33 @@ export default function App() {
   const cleanupAudioMonitorRef = useRef(null);
   const syncOfflineQueueRef = useRef(null);
   const isScenario5Ref = useRef(false);
+
+  const isTamilMode = useCallback(() => recognitionLangRef.current === 'ta-IN', []);
+
+  const formatDraftReadBack = useCallback((ticket) => {
+    if (!ticket) return '';
+    if (isTamilMode()) {
+      return generateReadBackText(ticket);
+    }
+    const parts = [
+      ticket.location,
+      ticket.equipment,
+      ticket.phase,
+      ticket.fault_type ? ticket.fault_type.toLowerCase() : null,
+    ].filter(Boolean);
+    return `${parts.join(', ')}. Confirm?`;
+  }, [isTamilMode]);
+
+  const formatCorrectionReply = useCallback((result) => {
+    if (isTamilMode()) {
+      const valueParts = result.changes?.length
+        ? result.changes.map((c) => c.value).join(', ')
+        : (result.newValue || result.changeSummary || '');
+      return `${valueParts} maaththitten. Ippo confirm-aa?`;
+    }
+    const summary = result.changeSummary || `${result.changedField || 'field'} to ${result.newValue || ''}`;
+    return `Revised ${summary}. Confirm?`;
+  }, [isTamilMode]);
 
   // Keep refs in sync with state
   useEffect(() => {
@@ -201,6 +235,8 @@ export default function App() {
     accumulatedTranscriptRef.current = '';
     setClarificationContext(null);
     clarificationContextRef.current = null;
+    setNoiseAttemptCount(0);
+    noiseAttemptCountRef.current = 0;
   }, [safelyStopRecognition]);
 
   // Forward declaration of processTranscript ref
@@ -375,7 +411,7 @@ export default function App() {
       }
 
       if (shouldResumeMic) {
-        // Wait 350ms settling delay to prevent mic from capturing room echo
+        // Wait 550ms settling delay to prevent mic from capturing room echo
         setTimeout(() => {
           if (sessionActiveRef.current) {
             setFlowState('LISTENING');
@@ -383,7 +419,7 @@ export default function App() {
             accumulatedTranscriptRef.current = '';
             safelyStartRecognition();
           }
-        }, 350);
+        }, 550);
       } else {
         // Workflow completed (confirmed, cancelled, or safety-blocked): end session
         endHandsFreeSession('Workflow completed');
@@ -462,9 +498,14 @@ export default function App() {
       setNoiseAttemptCount(0);
       noiseAttemptCountRef.current = 0;
 
-      speakAndResumeMic('Offline-la save aayiduchu, signal vandha udane sync aagum', {
-        shouldResumeMic: false,
-      });
+      speakAndResumeMic(
+        isTamilMode()
+          ? 'Offline-la save aayiduchu, signal vandha udane sync aagum'
+          : 'Saved offline. Will sync automatically.',
+        {
+          shouldResumeMic: false,
+        }
+      );
 
       // Scenario 5 Automatic Online Reconnect & Sync trigger
       if (isScenario5Ref.current || autoSyncAfterOfflineConfirm) {
@@ -509,11 +550,14 @@ export default function App() {
       setNoiseAttemptCount(0);
       noiseAttemptCountRef.current = 0;
 
-      speakAndResumeMic(`Ticket ${ticketToSave.ticket_id} logged.`, {
-        shouldResumeMic: false,
-      });
+      speakAndResumeMic(
+        isTamilMode() ? `Ticket ${ticketToSave.ticket_id} logged.` : 'Ticket logged.',
+        {
+          shouldResumeMic: false,
+        }
+      );
     }
-  }, [isOffline, autoSyncAfterOfflineConfirm, speakAndResumeMic]);
+  }, [isOffline, autoSyncAfterOfflineConfirm, speakAndResumeMic, isTamilMode]);
 
   // Cancel Active Draft Ticket
   const handleCancelDraft = useCallback(() => {
@@ -523,8 +567,11 @@ export default function App() {
     setClarificationContext(null);
     clarificationContextRef.current = null;
     setCurrentTranscript('');
-    speakAndResumeMic('Report cancelled.', { shouldResumeMic: false });
-  }, [speakAndResumeMic]);
+    speakAndResumeMic(
+      isTamilMode() ? 'Report cancelled.' : 'Draft cancelled.',
+      { shouldResumeMic: false }
+    );
+  }, [speakAndResumeMic, isTamilMode]);
 
   // Apply Targeted Correction
   const handleApplyCorrection = useCallback((correctionText) => {
@@ -533,11 +580,10 @@ export default function App() {
     setActiveDraftTicket(result.updatedTicket);
     activeDraftTicketRef.current = result.updatedTicket;
     playSound('activate');
-    const summary = result.changeSummary || `${result.changedField || 'field'} to ${result.newValue || ''}`;
-    speakAndResumeMic(`Revised ${summary}. Ippo confirm-aa?`, {
+    speakAndResumeMic(formatCorrectionReply(result), {
       shouldResumeMic: true,
     });
-  }, [speakAndResumeMic]);
+  }, [speakAndResumeMic, formatCorrectionReply]);
 
   // Process Tanglish Voice or Text
   const processTranscript = useCallback((rawText, options = {}) => {
@@ -555,9 +601,14 @@ export default function App() {
         activeDraftTicketRef.current = null;
         setClarificationContext(null);
         clarificationContextRef.current = null;
-        speakAndResumeMic('Safety alert: Line isolation and Permit-to-Work must follow authorised TNPDCL procedures, not voice.', {
-          shouldResumeMic: false,
-        });
+        speakAndResumeMic(
+          isTamilMode()
+            ? 'Safety alert: Line isolation and Permit-to-Work must follow authorised TNPDCL procedures, not voice.'
+            : 'Safety alert. Line clear cannot be issued by voice. Call the control room.',
+          {
+            shouldResumeMic: false,
+          }
+        );
         return;
       }
 
@@ -612,7 +663,7 @@ export default function App() {
       }
 
       // 4. If an active draft exists: check for confirmation or targeted correction
-      if (activeDraftTicketRef.current) {
+      if (activeDraftTicketRef.current && !clarificationContextRef.current) {
         if (isConfirmation(rawText)) {
           handleConfirmDraft();
           return;
@@ -626,8 +677,7 @@ export default function App() {
             playSound('activate');
             setActiveDraftTicket(correctionResult.updatedTicket);
             activeDraftTicketRef.current = correctionResult.updatedTicket;
-            const summary = correctionResult.changeSummary || `${correctionResult.changedField} to ${correctionResult.newValue}`;
-            speakAndResumeMic(`Revised ${summary}. Ippo confirm-aa?`, {
+            speakAndResumeMic(formatCorrectionReply(correctionResult), {
               shouldResumeMic: true,
             });
             return;
@@ -635,24 +685,44 @@ export default function App() {
         }
       }
 
-      // 5. Background Noise Threshold Check (< 70%)
-      if (confidence < 0.70) {
+      // 5. Background Noise Threshold Check
+      const noiseThreshold = options.isScenario
+        ? 0.70
+        : (isTamilMode() ? 0.50 : 0.70);
+      if (confidence < noiseThreshold) {
         if (noiseAttemptCountRef.current === 0) {
           setNoiseAttemptCount(1);
           noiseAttemptCountRef.current = 1;
           playSound('warning');
-          speakAndResumeMic('Satham adhigama irukku, safe-aa ninnu thirumba sollunga', {
-            shouldResumeMic: true,
-          });
+          speakAndResumeMic(
+            isTamilMode()
+              ? 'Satham adhigama irukku, safe-aa ninnu thirumba sollunga'
+              : 'Background noise is too high. Move to a safer spot and repeat.',
+            {
+              shouldResumeMic: true,
+            }
+          );
           return;
         } else {
           // Second low confidence attempt -> Auto flag for manual review
           setNoiseAttemptCount(0);
           noiseAttemptCountRef.current = 0;
           playSound('warning');
-          const parsed = parseSpokenFault(rawText, { confidence, gpsOverride: effectiveGps });
+          const parsed = parseSpokenFault(rawText, { confidence, noiseThreshold, gpsOverride: effectiveGps });
+          const baseTicket = parsed.ticket || {
+            ticket_id: `TNPDCL-2026-${Math.floor(100 + Math.random() * 900)}`,
+            location: 'Unintelligible Audio (Needs Review)',
+            equipment: 'Unverified Equipment',
+            phase: null,
+            fault_type: 'Unintelligible Audio',
+            status: 'Needs Review',
+            confidence_score: Number(confidence.toFixed(2)),
+            raw_transcript: rawText,
+            gps: effectiveGps || getCityGpsCoordinates(''),
+            timestamp: new Date().toISOString(),
+          };
           const reviewTicket = {
-            ...parsed.ticket,
+            ...baseTicket,
             status: 'Needs Review',
             reviewReason: `Low recognition confidence (${(confidence * 100).toFixed(0)}%) - Traffic/Rain hum`,
           };
@@ -662,20 +732,65 @@ export default function App() {
           activeDraftTicketRef.current = null;
           setClarificationContext(null);
           clarificationContextRef.current = null;
-          speakAndResumeMic('Too noisy. Saved for Section Office manual review.', {
-            shouldResumeMic: false,
-          });
+          speakAndResumeMic(
+            isTamilMode()
+              ? 'Too noisy. Saved for Section Office manual review.'
+              : 'Still too noisy. Flagged for section officer review.',
+            {
+              shouldResumeMic: false,
+            }
+          );
           return;
         }
       }
 
+      // Clear any previous low-confidence noise attempt banner once retry succeeds
+      setNoiseAttemptCount(0);
+      noiseAttemptCountRef.current = 0;
+
       // 6. Clarification Context Merging:
-      // If the lineman previously specified a location (e.g. "anna nagar la") and was asked for the fault,
-      // merge the saved location with this incoming utterance unless a new location is explicitly stated!
       let effectiveText = rawText.trim();
-      if (clarificationContextRef.current && clarificationContextRef.current.location) {
+      if (clarificationContextRef.current?.type === 'missing_location') {
+        const pendingContext = clarificationContextRef.current;
+        const normalizedReply = normalizeMishearings(effectiveText)
+          .replace(/(?:\s*-?\s*la|\s+(?:ல|யில|இல|யில்|இல்|ல்|லயே|லேயே))+$/iu, '')
+          .replace(/[.,-]+$/, '')
+          .trim();
+        const words = normalizedReply ? normalizedReply.split(/\s+/) : [];
+        let spokenLocation = extractLocation(effectiveText);
+        if (
+          !spokenLocation &&
+          words.length >= 1 &&
+          words.length <= 4 &&
+          /^[A-Za-z0-9\s.,'-]+$/.test(normalizedReply) &&
+          !extractFaultType(normalizedReply) &&
+          !extractEquipment(normalizedReply)
+        ) {
+          spokenLocation = extractLocation(`${normalizedReply} -la`);
+        }
+
+        if (spokenLocation) {
+          effectiveText = `${spokenLocation} -la ${pendingContext.faultText}`;
+          setClarificationContext(null);
+          clarificationContextRef.current = null;
+        } else {
+          // If reply didn't yield a location and has no fault either, keep pending context and re-ask cleanly
+          const probe = parseSpokenFault(effectiveText, { confidence, noiseThreshold });
+          if (probe.unparseable) {
+            playSound('warning');
+            const faultLabel = pendingContext.pendingFault || pendingContext.pendingEquipment;
+            const askLocationText = isTamilMode()
+              ? `${faultLabel} note pannitten. Entha idam, street sollunga?`
+              : `Got ${faultLabel}. Which location or street?`;
+            speakAndResumeMic(askLocationText, { shouldResumeMic: true });
+            return;
+          }
+          setClarificationContext(null);
+          clarificationContextRef.current = null;
+        }
+      } else if (clarificationContextRef.current && clarificationContextRef.current.location) {
         const savedLocation = clarificationContextRef.current.location;
-        const newLoc = extractLocation(effectiveText);
+        const newLoc = extractLocation(effectiveText, { strictKnownOnly: true });
         if (!newLoc) {
           effectiveText = `${savedLocation} ${effectiveText}`;
         }
@@ -684,12 +799,55 @@ export default function App() {
       }
 
       // 7. Parse Fault and Location
-      const parseResult = parseSpokenFault(effectiveText, { confidence, gpsOverride: effectiveGps });
+      const parseResult = parseSpokenFault(effectiveText, {
+        confidence,
+        noiseThreshold,
+        gpsOverride: effectiveGps,
+      });
 
-      // Unparseable check (e.g. "hi")
+      // Unparseable check (e.g. "hi" or unrecognized utterance while draft is awaiting confirmation)
       if (parseResult.unparseable) {
         playSound('warning');
-        speakAndResumeMic('Location-um fault-um puriyala, thirumba sollunga.', {
+        if (activeDraftTicketRef.current) {
+          speakAndResumeMic(
+            isTamilMode()
+              ? "Puriyala. 'Confirm', 'Illa B-phase', illa 'Cancel' sollunga."
+              : 'Did not catch that. Say confirm, a correction like B-phase, or cancel.',
+            {
+              shouldResumeMic: true,
+            }
+          );
+          return;
+        }
+        speakAndResumeMic(
+          isTamilMode()
+            ? 'Location-um fault-um puriyala, thirumba sollunga.'
+            : 'Could not catch the location or fault. Please repeat.',
+          {
+            shouldResumeMic: true,
+          }
+        );
+        return;
+      }
+
+      // Missing location: fault or equipment captured, but no location mentioned (e.g. "fuse pochu", "லைன் ப்ராப்ளம்")
+      if (parseResult.isMissingLocation) {
+        setActiveDraftTicket(null);
+        activeDraftTicketRef.current = null;
+        const nextContext = {
+          type: 'missing_location',
+          faultText: rawText.trim(),
+          pendingFault: parseResult.pendingFault,
+          pendingEquipment: parseResult.pendingEquipment,
+        };
+        setClarificationContext(nextContext);
+        clarificationContextRef.current = nextContext;
+        playSound('warning');
+        const faultLabel = parseResult.pendingFault || parseResult.pendingEquipment;
+        const askLocationText = isTamilMode()
+          ? `${faultLabel} note pannitten. Entha idam, street sollunga?`
+          : `Got ${faultLabel}. Which location or street?`;
+        speakAndResumeMic(askLocationText, {
           shouldResumeMic: true,
         });
         return;
@@ -697,11 +855,16 @@ export default function App() {
 
       // Missing fault: location captured, but no fault mentioned (e.g. "anna nagar la")
       if (parseResult.isMissingFault) {
+        setActiveDraftTicket(null);
+        activeDraftTicketRef.current = null;
         const loc = parseResult.ticket.location;
-        setClarificationContext({ location: loc, rawText: effectiveText });
-        clarificationContextRef.current = { location: loc, rawText: effectiveText };
+        const nextContext = { type: 'missing_fault', location: loc, rawText: effectiveText };
+        setClarificationContext(nextContext);
+        clarificationContextRef.current = nextContext;
         playSound('warning');
-        const clarifyText = parseResult.clarificationPrompt;
+        const clarifyText = isTamilMode()
+          ? parseResult.clarificationPrompt
+          : `Got ${loc}. What is the fault—fuse, transformer, or line issue?`;
         speakAndResumeMic(clarifyText, {
           shouldResumeMic: true,
         });
@@ -712,7 +875,7 @@ export default function App() {
       setActiveDraftTicket(parseResult.ticket);
       activeDraftTicketRef.current = parseResult.ticket;
       playSound('activate');
-      const readBackText = generateReadBackText(parseResult.ticket);
+      const readBackText = formatDraftReadBack(parseResult.ticket);
       speakAndResumeMic(readBackText, {
         shouldResumeMic: true,
       });
@@ -723,7 +886,7 @@ export default function App() {
       flowStateRef.current = 'LISTENING';
       safelyStartRecognition();
     }
-  }, [tickets, speakAndResumeMic, handleConfirmDraft, handleCancelDraft, safelyStartRecognition]);
+  }, [tickets, speakAndResumeMic, handleConfirmDraft, handleCancelDraft, safelyStartRecognition, isTamilMode, formatDraftReadBack, formatCorrectionReply]);
 
   // Keep ref up to date for processTranscript
   useEffect(() => {
@@ -742,6 +905,9 @@ export default function App() {
     activeDraftTicketRef.current = null;
     setClarificationContext(null);
     clarificationContextRef.current = null;
+    setNoiseAttemptCount(0);
+    noiseAttemptCountRef.current = 0;
+    setConfidenceScore(0.94);
     setMicPermissionError(null);
     setSpokenPromptText('');
 
@@ -758,11 +924,10 @@ export default function App() {
       liveGpsRef.current = coords;
     });
 
-    // Start recognition immediately inside user click gesture token
-    setFlowState('LISTENING');
-    flowStateRef.current = 'LISTENING';
-    safelyStartRecognition();
-  }, [safelyStartRecognition]);
+    // Speak language-aware greeting first, then wait settling delay and auto-transition to LISTENING
+    const greeting = isTamilMode() ? 'Sollunga, enga, enna fault?' : 'Tell me the location and fault.';
+    speakAndResumeMic(greeting, { shouldResumeMic: true });
+  }, [speakAndResumeMic, isTamilMode]);
 
   // Stop Hands-Free Voice Session Manually
   const handleStopSession = useCallback(() => {
@@ -781,10 +946,14 @@ export default function App() {
     }
   }, [safelyStopRecognition, processTranscript]);
 
-  // Provide Clarification for Missing Fault
-  const handleProvideClarification = useCallback((clarifiedFaultText) => {
-    const loc = clarificationContextRef.current?.location || clarificationContext?.location;
-    const combined = loc ? `${loc} ${clarifiedFaultText}` : clarifiedFaultText;
+  // Provide Clarification for Missing Fault or Missing Location
+  const handleProvideClarification = useCallback((clarifiedText) => {
+    const ctx = clarificationContextRef.current || clarificationContext;
+    const combined = ctx?.type === 'missing_location' && ctx.faultText
+      ? `${clarifiedText} -la ${ctx.faultText}`
+      : ctx?.location
+      ? `${ctx.location} ${clarifiedText}`
+      : clarifiedText;
     setClarificationContext(null);
     clarificationContextRef.current = null;
     setFlowState('PROCESSING');
@@ -932,7 +1101,7 @@ export default function App() {
         setActiveDraftTicket(parsed.ticket);
         activeDraftTicketRef.current = parsed.ticket;
 
-        const readBackText = generateReadBackText(parsed.ticket);
+        const readBackText = formatDraftReadBack(parsed.ticket);
         speakAndResumeMic(readBackText, {
           shouldResumeMic: true,
         });
@@ -941,7 +1110,7 @@ export default function App() {
       default:
         break;
     }
-  }, [processTranscript, speakAndResumeMic]);
+  }, [processTranscript, speakAndResumeMic, formatDraftReadBack]);
 
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans">

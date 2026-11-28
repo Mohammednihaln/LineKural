@@ -107,14 +107,20 @@ export function speakText(text, onEnd) {
       finish();
     };
 
-    // Watchdog timer: if onend fails to fire within estimated speech duration + 1.2s, force finish
-    const estimatedMs = Math.max(2200, Math.min(10000, sanitized.length * 85));
-    watchdogTimer = setTimeout(() => {
-      if (!finished) {
-        console.warn('SpeechSynthesis watchdog triggered for:', sanitized.slice(0, 30));
-        finish();
+    // Watchdog timer: guard against stalled synthesis onend events without cutting off active speech
+    const estimatedMs = Math.max(4000, Math.min(16000, sanitized.length * 140));
+    const startTime = Date.now();
+    const checkWatchdog = () => {
+      if (finished) return;
+      const elapsed = Date.now() - startTime;
+      if (window.speechSynthesis.speaking && elapsed < 18000) {
+        watchdogTimer = setTimeout(checkWatchdog, 500);
+        return;
       }
-    }, estimatedMs);
+      console.warn('SpeechSynthesis watchdog triggered for:', sanitized.slice(0, 30));
+      finish();
+    };
+    watchdogTimer = setTimeout(checkWatchdog, estimatedMs);
 
     window.speechSynthesis.speak(utterance);
     if (window.speechSynthesis.paused) {
