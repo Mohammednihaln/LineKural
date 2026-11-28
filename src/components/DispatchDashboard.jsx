@@ -26,7 +26,6 @@ export default function DispatchDashboard({
   onViewAudit 
 }) {
   const [statusFilter, setStatusFilter] = useState('All');
-  const [equipmentFilter, setEquipmentFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedExport, setCopiedExport] = useState(false);
 
@@ -55,10 +54,6 @@ export default function DispatchDashboard({
       if (statusFilter !== 'All' && t.status !== statusFilter) {
         return false;
       }
-      // Equipment match
-      if (equipmentFilter !== 'All' && !t.equipment?.toLowerCase().includes(equipmentFilter.toLowerCase())) {
-        return false;
-      }
       // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -71,7 +66,7 @@ export default function DispatchDashboard({
       }
       return true;
     });
-  }, [tickets, statusFilter, equipmentFilter, searchQuery]);
+  }, [tickets, statusFilter, searchQuery]);
 
   // Export FSMAPP / CCMS JSON
   const handleExportFsmappJson = () => {
@@ -189,7 +184,7 @@ export default function DispatchDashboard({
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            Real-time feed for Section Officers &amp; Control Room • Syncs to FSMAPP &amp; CCMS
+            Real-time feed for Section Officers &amp; Control Room • Exports structured JSON for FSMAPP &amp; CCMS
           </p>
         </div>
 

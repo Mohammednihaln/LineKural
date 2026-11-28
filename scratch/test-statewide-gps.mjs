@@ -1,8 +1,9 @@
 import { 
   parseSpokenFault, 
-  extractLocation, 
-  getCityGpsCoordinates, 
-  getDispatcherSection 
+  getDispatcherSection,
+  isConfirmation,
+  isCancellation,
+  applyTargetedCorrection
 } from '../src/utils/parser.js';
 
 console.log('=== TEST 1: 8 TAMIL NADU CITIES/DISTRICTS LOOKUP ===');
@@ -96,8 +97,45 @@ if (unparseable.unparseable && unparseable.location === null) {
   allPassed = false;
 }
 
+console.log('\n=== TEST 5: TAMIL UNICODE FAULT PARSING ===');
+const tamilFault = parseSpokenFault('அண்ணா நகர் ஃபியூஸ் போச்சு');
+const tamilLocOk = tamilFault.ticket?.location === 'Anna Nagar';
+const tamilFaultOk = tamilFault.ticket?.fault_type === 'Blown Fuse';
+console.log(`Input: "அண்ணா நகர் ஃபியூஸ் போச்சு" -> Location: "${tamilFault.ticket?.location}", Fault: "${tamilFault.ticket?.fault_type}" [${tamilLocOk && tamilFaultOk ? 'PASS' : 'FAIL'}]`);
+if (!tamilLocOk || !tamilFaultOk) allPassed = false;
+
+console.log('\n=== TEST 6: TAMIL UNICODE SAFETY GUARDRAIL ===');
+const tamilSafety = parseSpokenFault('லைன் கிளியர் வேணும்');
+console.log(`Input: "லைன் கிளியர் வேணும்" -> safetyBlocked: ${tamilSafety.safetyBlocked} [${tamilSafety.safetyBlocked ? 'PASS' : 'FAIL'}]`);
+if (!tamilSafety.safetyBlocked) allPassed = false;
+
+console.log('\n=== TEST 7: TAMIL UNICODE CONFIRMATION & CANCELLATION ===');
+const tamilConfirm = isConfirmation('சரி');
+const tamilCancel = isCancellation('வேண்டாம்');
+console.log(`Confirm ("சரி"): ${tamilConfirm} [${tamilConfirm ? 'PASS' : 'FAIL'}], Cancel ("வேண்டாம்"): ${tamilCancel} [${tamilCancel ? 'PASS' : 'FAIL'}]`);
+if (!tamilConfirm || !tamilCancel) allPassed = false;
+
+console.log('\n=== TEST 8: MULTI-FIELD TARGETED CORRECTION SUMMARY ===');
+const baseDraft = parseSpokenFault('Anna Nagar third street feeder-la R-phase fuse pochu').ticket;
+const correctionResult = applyTargetedCorrection(baseDraft, 'TC-la oil leak');
+const summaryOk =
+  correctionResult.changeSummary.includes('equipment to Distribution Transformer') &&
+  correctionResult.changeSummary.includes('fault type to Oil Leakage') &&
+  !correctionResult.changeSummary.includes('fault_type');
+console.log(`Correction ("TC-la oil leak") -> changeSummary: "${correctionResult.changeSummary}" [${summaryOk ? 'PASS' : 'FAIL'}]`);
+if (!summaryOk) allPassed = false;
+
+console.log('\n=== TEST 9: VOLTAGE RATING REGRESSION (11kV feeder trip) ===');
+const annaDraft = parseSpokenFault('Anna Nagar third street R-phase fuse pochu').ticket;
+const kvCorrection = applyTargetedCorrection(annaDraft, '11kV feeder trip');
+const kvLocPreserved = kvCorrection.updatedTicket.location === 'Anna Nagar 3rd Street';
+const kvSummaryOk =
+  kvCorrection.changeSummary === 'equipment to 11kV Feeder and fault type to Feeder Tripped';
+console.log(`Correction ("11kV feeder trip") -> Location: "${kvCorrection.updatedTicket.location}", Summary: "${kvCorrection.changeSummary}" [${kvLocPreserved && kvSummaryOk ? 'PASS' : 'FAIL'}]`);
+if (!kvLocPreserved || !kvSummaryOk) allPassed = false;
+
 if (allPassed) {
-  console.log('\n🎉 ALL STATEWIDE GPS & DISPATCHER TESTS PASSED DETERMINISTICALLY!');
+  console.log('\n🎉 ALL STATEWIDE GPS, TAMIL UNICODE & CORRECTION TESTS PASSED DETERMINISTICALLY!');
 } else {
   console.error('\n❌ SOME TESTS FAILED');
   process.exit(1);

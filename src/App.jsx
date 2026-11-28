@@ -16,6 +16,7 @@ import {
 import { 
   parseSpokenFault, 
   extractLocation,
+  normalizeMishearings,
   applyTargetedCorrection, 
   generateReadBackText, 
   isConfirmation, 
@@ -196,6 +197,7 @@ export default function App() {
     sessionActiveRef.current = false;
     setFlowState('IDLE');
     flowStateRef.current = 'IDLE';
+    setSpokenPromptText('');
     accumulatedTranscriptRef.current = '';
     setClarificationContext(null);
     clarificationContextRef.current = null;
@@ -276,15 +278,18 @@ export default function App() {
             // Expected when stopping recognition intentionally before TTS
             return;
           } else if (err?.error === 'network') {
-            setMicPermissionError('Google speech recognition network timeout. Use quick-chips below or verify internet.');
-            // Fallback retry with default language if en-IN had a network glitch
+            // Fallback retry with default language if en-IN/ta-IN had a network glitch
             if (recognitionLangRef.current !== 'en-US') {
               recognitionLangRef.current = 'en-US';
+              setRecognitionLang('en-US');
+              setMicPermissionError('Google speech recognition network timeout — switched recognizer fallback to en-US. Use quick-chips below or verify internet.');
               setTimeout(() => {
                 if (sessionActiveRef.current && flowStateRef.current === 'LISTENING' && !isRecognitionRunningRef.current) {
                   safelyStartRecognition();
                 }
               }, 300);
+            } else {
+              setMicPermissionError('Google speech recognition network timeout. Use quick-chips below or verify internet.');
             }
           } else if (err?.error === 'no-speech') {
             // Keep listening if session is still in LISTENING mode
@@ -528,7 +533,8 @@ export default function App() {
     setActiveDraftTicket(result.updatedTicket);
     activeDraftTicketRef.current = result.updatedTicket;
     playSound('activate');
-    speakAndResumeMic(`Revised ${result.changedField || 'field'} to ${result.newValue || ''}. Ippo confirm-aa?`, {
+    const summary = result.changeSummary || `${result.changedField || 'field'} to ${result.newValue || ''}`;
+    speakAndResumeMic(`Revised ${summary}. Ippo confirm-aa?`, {
       shouldResumeMic: true,
     });
   }, [speakAndResumeMic]);
@@ -611,8 +617,8 @@ export default function App() {
           handleConfirmDraft();
           return;
         }
-        // Targeted correction (e.g. "Illa, B-phase", "Maathu", "B-phase")
-        const lower = rawText.toLowerCase();
+        // Targeted correction (e.g. "Illa, B-phase", "Maathu", "B-phase", or Tamil Unicode)
+        const lower = normalizeMishearings(rawText).toLowerCase();
         if (lower.includes('illa') || lower.includes('no') || lower.includes('maathu') || lower.includes('change') ||
             lower.includes('phase') || lower.includes('feeder') || lower.includes('tc') || lower.includes('transformer')) {
           const correctionResult = applyTargetedCorrection(activeDraftTicketRef.current, rawText);
@@ -620,7 +626,8 @@ export default function App() {
             playSound('activate');
             setActiveDraftTicket(correctionResult.updatedTicket);
             activeDraftTicketRef.current = correctionResult.updatedTicket;
-            speakAndResumeMic(`Revised ${correctionResult.changedField} to ${correctionResult.newValue}. Ippo confirm-aa?`, {
+            const summary = correctionResult.changeSummary || `${correctionResult.changedField} to ${correctionResult.newValue}`;
+            speakAndResumeMic(`Revised ${summary}. Ippo confirm-aa?`, {
               shouldResumeMic: true,
             });
             return;
@@ -736,7 +743,7 @@ export default function App() {
     setClarificationContext(null);
     clarificationContextRef.current = null;
     setMicPermissionError(null);
-    setSpokenPromptText('Sollunga, enna fault?');
+    setSpokenPromptText('');
 
     // Start real hardware audio level monitoring (requests mic permission immediately)
     startAudioLevelMonitor((level) => {
@@ -848,6 +855,21 @@ export default function App() {
 
   // 5 Clickable Test Scenarios Execution
   const handleRunScenario = useCallback((scenarioIndex) => {
+    // Cleanly reset prior scenario/draft state before launching the selected scenario
+    setActiveDraftTicket(null);
+    activeDraftTicketRef.current = null;
+    setClarificationContext(null);
+    clarificationContextRef.current = null;
+    setNoiseAttemptCount(0);
+    noiseAttemptCountRef.current = 0;
+    setSafetyViolation(null);
+    setMicPermissionError(null);
+    isScenario5Ref.current = false;
+    setAutoSyncAfterOfflineConfirm(false);
+    if (scenarioIndex !== 5) {
+      setIsOffline(false);
+    }
+
     switch (scenarioIndex) {
       case 1: {
         // Normal Tanglish Fault

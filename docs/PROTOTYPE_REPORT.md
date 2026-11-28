@@ -1,7 +1,7 @@
 # LineKural (லைன்குரல்) — TNPDCL Hands-Free Voice Layer Prototype
 
 > **Live Client-Side Prototype:** [http://localhost:5173/](http://localhost:5173/) (or [http://127.0.0.1:5173/](http://127.0.0.1:5173/))  
-> **Source Directory:** [linekural](file:///C:/Users/Admin/.gemini/antigravity/scratch/linekural)  
+> **Source Directory:** [linekural](..)  
 > **Target Enterprise Integration:** TNPDCL FSMAPP (Field Service Management App) & CCMS (Centralized Consumer Complaint Monitoring System)
 
 ---
@@ -9,8 +9,6 @@
 ## 1. Hardware Microphone Level Monitor & Diagnostics
 
 To guarantee transparent feedback on whether the physical microphone is actively capturing voice sound, LineKural connects directly to the hardware audio stream via the Web Audio API:
-
-![Microphone Diagnostic Analysis](C:/Users/Admin/.gemini/antigravity/brain/5b2dc11b-fb0b-4417-b917-f18b239c4627/mic_status_debug.png)
 
 ### Key Diagnostic Enhancements
 1. **Live Hardware Microphone Decibel Meter (`AnalyserNode`):**
@@ -78,9 +76,9 @@ Two compounding issues were taking place:
 ## 4. Final Verification: Closed Ticket Labels & Scenario 5 Auto-Sync
 
 1. **Closed Ticket Verification Footer:**
-   - In [`DispatchDashboard.jsx`](file:///C:/Users/Admin/.gemini/antigravity/scratch/linekural/src/components/DispatchDashboard.jsx#L375-L385), whenever a ticket's status is `Closed`, the card footer displays:
+   - In [`DispatchDashboard.jsx`](../src/components/DispatchDashboard.jsx#L375-L385), whenever a ticket's status is `Closed`, the card footer displays:
      `Closed & Verified by Field Crew` with a verification icon.
-   - Any ticket transitioning to `Closed` (via voice closure *"Ticket <id> repair completed"* or the *"Mark Closed"* button) automatically sets `acknowledgedBy: 'AE/Distribution/Anna Nagar'`.
+   - Any ticket transitioning to `Closed` (via voice closure *"Ticket <id> repair completed"* or the *"Mark Closed"* button) automatically sets `acknowledgedBy` dynamically.
    - Never displays "Pending dispatcher acknowledgment" on any closed ticket.
 
 2. **Scenario 5 Auto-Sync Workflow:**
@@ -94,12 +92,12 @@ Two compounding issues were taking place:
 ## 5. Statewide Tamil Nadu Location, Live Browser Geolocation & Dynamic Acknowledgment
 
 1. **Live Geolocation Integration (`navigator.geolocation.getCurrentPosition`):**
-   - Implemented [`geolocation.js`](file:///C:/Users/Admin/.gemini/antigravity/scratch/linekural/src/utils/geolocation.js) to query real browser GPS coordinates with high accuracy (`enableHighAccuracy: true`).
+   - Implemented [`geolocation.js`](../src/utils/geolocation.js) to query real browser GPS coordinates with high accuracy (`enableHighAccuracy: true`).
    - When permission is granted, new live voice tickets automatically attach true hardware GPS coordinates (`lat`, `lng`, `accuracy: 'Xm Live GPS'`, `isLive: true`).
    - The top header pill reflects real live status: `Live GPS (Xm)` with a glowing cyan GPS icon when permitted, or `GPS Lock (4m)` fallback.
 
 2. **Tamil Nadu 8-Region Fallback & Arbitrary Locality Support:**
-   - Updated `getCityGpsCoordinates(location)` in [`parser.js`](file:///C:/Users/Admin/.gemini/antigravity/scratch/linekural/src/utils/parser.js#L196-L300) with realistic DISCOM coordinates for:
+   - Updated `getCityGpsCoordinates(location)` in [`parser.js`](../src/utils/parser.js#L196-L300) with realistic DISCOM coordinates for:
      1. **Chennai**: (Anna Nagar `13.0850, 80.2100`, T. Nagar `13.0418, 80.2341`, Guindy, Central)
      2. **Madurai**: (Simmakkal `9.9280, 78.1210`, Goripalayam, Mattuthavani)
      3. **Coimbatore**: (Gandhipuram `11.0185, 76.9660`, RS Puram, Peelamedu)
@@ -111,8 +109,8 @@ Two compounding issues were taking place:
    - **Arbitrary Locality Handling:** Any spoken locality (e.g., *"Kamarajar Salai"*, *"Station Road"*, *"Dindigul Bus Stand"*) is cleanly extracted and mapped to valid Tamil Nadu geographic coordinates with subdivision `${location} Section, TNPDCL Statewide EDC`. **Never defaults to Anna Nagar**.
 
 3. **Dynamic Dispatcher Section Officer Acknowledgment:**
-   - Implemented `getDispatcherSection(ticket)` in [`parser.js`](file:///C:/Users/Admin/.gemini/antigravity/scratch/linekural/src/utils/parser.js).
-   - In [`App.jsx`](file:///C:/Users/Admin/.gemini/antigravity/scratch/linekural/src/App.jsx), when a dispatcher acknowledges a ticket (`handleAcknowledge`) or marks it closed (`handleCloseTicket`), or when a lineman speaks *"Ticket <id> repair completed"*, the officer is assigned dynamically based on the ticket's detected city/section:
+   - Implemented `getDispatcherSection(ticket)` in [`parser.js`](../src/utils/parser.js).
+   - In [`App.jsx`](../src/App.jsx), when a dispatcher acknowledges a ticket (`handleAcknowledge`) or marks it closed (`handleCloseTicket`), or when a lineman speaks *"Ticket <id> repair completed"*, the officer is assigned dynamically based on the ticket's detected city/section:
      - Madurai -> `AE/Distribution/Madurai Simmakkal`
      - Coimbatore -> `AE/Distribution/Coimbatore Gandhipuram`
      - Trichy -> `AE/Distribution/Trichy Thillai Nagar`
@@ -123,4 +121,4 @@ Two compounding issues were taking place:
      - T. Nagar -> `AE/Distribution/T. Nagar`
      - Anna Nagar -> `AE/Distribution/Anna Nagar`
      - Arbitrary locality -> `AE/Distribution/${primaryLocality}` (e.g. `AE/Distribution/Kamarajar Salai`)
-   - The card footer in [`DispatchDashboard.jsx`](file:///C:/Users/Admin/.gemini/antigravity/scratch/linekural/src/components/DispatchDashboard.jsx) renders `Acknowledged by ${ticket.acknowledgedBy}` dynamically, never hardcoding Anna Nagar for outstation tickets.
+   - The card footer in [`DispatchDashboard.jsx`](../src/components/DispatchDashboard.jsx) renders `Acknowledged by ${ticket.acknowledgedBy}` dynamically, never hardcoding Anna Nagar for outstation tickets.

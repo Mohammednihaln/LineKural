@@ -1,6 +1,5 @@
 import React from 'react';
 import { 
-  Zap, 
   Headphones, 
   MapPin, 
   Wifi, 
@@ -31,17 +30,17 @@ export default function Header({
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
             <span className="font-semibold text-amber-400 tracking-wider">TNPDCL / TANGEDCO</span>
             <span className="text-slate-500">|</span>
-            <span className="text-slate-300 font-medium">Tamil Nadu Statewide Grid • 8 EDC Regions</span>
+            <span className="text-slate-300 font-medium">Tamil Nadu Statewide Grid</span>
           </div>
-          <span className="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
-            FSMAPP &amp; CCMS Connected
+          <span className="hidden md:inline-block px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 font-mono text-[11px]">
+            Edge Zero-Key Mode
           </span>
         </div>
 
         <div className="flex items-center gap-4 text-slate-300">
-          <div className="flex items-center gap-1.5" title="Insulating Glove Voice Profile Active">
+          <div className="flex items-center gap-1.5" title="Hands-free voice reporting mode">
             <Headphones className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="text-[11px] font-mono text-cyan-200">BT-Earpiece (Hands-Free)</span>
+            <span className="text-[11px] font-mono text-cyan-200">Hands-Free Audio</span>
           </div>
 
           <div 
@@ -95,8 +94,12 @@ export default function Header({
       {/* Main Branding Bar */}
       <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-amber-600 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 border border-amber-400/30">
-            <Zap className="w-6 h-6 text-slate-950 fill-current" />
+          <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0">
+            <img
+              src="/logo.png"
+              alt="LineKural logo"
+              className="w-10 h-10 rounded-xl object-cover scale-110 border border-amber-400/40 shadow-lg shadow-amber-500/20"
+            />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -106,8 +109,8 @@ export default function Header({
                   லைன்குரல்
                 </span>
               </h1>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
-                v2.4 Field Edition
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-700/80">
+                Prototype
               </span>
             </div>
             <p className="text-xs text-slate-400">

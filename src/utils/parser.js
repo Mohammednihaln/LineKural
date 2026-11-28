@@ -162,14 +162,93 @@ export const CORRECTION_TRIGGERS = /\b(illa|no|maathu|change|correction|wrong|il
 // Cancel patterns
 export const CANCEL_PATTERNS = /\b(cancel|vendaam|vendam|discard|stop|cancel\s*pannu|thavaru|venda)\b/i;
 
+// Tamil Unicode (ta-IN Web Speech API output) -> Tanglish deterministic mapping.
+// Ordered longest-phrase-first so multi-word terms match before sub-phrases.
+const TAMIL_UNICODE_MAPPINGS = [
+  // Safety terms
+  ['பெர்மிட் டு ஒர்க்', 'permit to work'],
+  ['லைன் கிளியர்', 'line clear'],
+  ['ஷட் டவுன்', 'shutdown'],
+  ['ஐசோலேஷன்', 'isolation'],
+  ['ஐசோலேட்', 'isolation'],
+  ['பெர்மிட்', 'permit to work'],
+  ['எர்திங்', 'earthing'],
+  ['ஷட்டவுன்', 'shutdown'],
+  ['பிரேக்கர்', 'breaker switching'],
+
+  // Major TN localities
+  ['திருநெல்வேலி', 'Tirunelveli'],
+  ['கோயம்புத்தூர்', 'Coimbatore'],
+  ['அண்ணா நகர்', 'Anna Nagar'],
+  ['காந்திபுரம்', 'Gandhipuram'],
+  ['சிம்மக்கல்', 'Simmakkal'],
+  ['காட்பாடி', 'Katpadi'],
+  ['திருச்சி', 'Trichy'],
+  ['தி நகர்', 'T. Nagar'],
+  ['டி நகர்', 'T. Nagar'],
+  ['மதுரை', 'Madurai'],
+  ['கோவை', 'Coimbatore'],
+  ['சேலம்', 'Salem'],
+  ['ஈரோடு', 'Erode'],
+  ['வேலூர்', 'Vellore'],
+
+  // Multi-word electrical/fault terms
+  ['லைன் பிரச்சனை', 'line problem'],
+  ['லைன் ப்ராப்ளம்', 'line problem'],
+  ['கரண்ட் அடிக்குது', 'current adikkuthu'],
+  ['ஆயில் லீக்', 'oil leak'],
+  ['ஆர் பேஸ்', 'R-phase'],
+  ['ஒய் பேஸ்', 'Y-phase'],
+  ['பி பேஸ்', 'B-phase'],
+
+  // Single-word electrical/fault terms
+  ['டிரான்ஸ்பார்மர்', 'TC'],
+  ['விழுந்துடுச்சு', 'vizhunthuduchu'],
+  ['அறுந்துடுச்சு', 'arunthuduchu'],
+  ['போயிடுச்சு', 'pochu'],
+  ['தீப்பொறி', 'spark'],
+  ['ஃபியூஸ்', 'fuse'],
+  ['பியூஸ்', 'fuse'],
+  ['ஃபீடர்', 'feeder'],
+  ['பீடர்', 'feeder'],
+  ['எண்ணெய்', 'oil leak'],
+  ['அறுந்து', 'arunthuduchu'],
+  ['ஸ்பார்க்', 'spark'],
+  ['போச்சு', 'pochu'],
+  ['கம்பி', 'kambi'],
+  ['ஷாக்', 'current adikkuthu'],
+  ['ட்ரிப்', 'trip'],
+  ['டிசி', 'TC'],
+
+  // Commands & confirmations
+  ['வேலை முடிஞ்சது', 'work completed'],
+  ['முடிஞ்சிடுச்சு', 'work completed'],
+  ['கன்ஃபார்ம்', 'confirm'],
+  ['வேண்டாம்', 'cancel'],
+  ['கேன்சல்', 'cancel'],
+  ['இல்லை', 'illa'],
+  ['ஆமாம்', 'confirm'],
+  ['ஆமா', 'confirm'],
+  ['இல்ல', 'illa'],
+  ['சரி', 'confirm'],
+];
+
 /**
- * Phonetic normalization for common Web Speech API Tanglish mishearings
+ * Phonetic normalization for Tamil Unicode (ta-IN) and common Web Speech API Tanglish mishearings
  */
 export function normalizeMishearings(text) {
   if (!text) return '';
   let s = text;
 
-  // Web Speech API mishearing for "TC" (Distribution Transformer)
+  // 1. Tamil Unicode -> Tanglish pass (before Latin phonetic rules)
+  for (const [tamil, tanglish] of TAMIL_UNICODE_MAPPINGS) {
+    if (s.includes(tamil)) {
+      s = s.split(tamil).join(` ${tanglish} `);
+    }
+  }
+  s = s.replace(/\s+/g, ' ').trim();
+
+  // 2. Web Speech API mishearing for "TC" (Distribution Transformer)
   // Maps "pc fault" / "dc fault" -> "transformer fault", "tee see" -> "TC"
   s = s.replace(/\b(pc\s*fault|dc\s*fault)\b/gi, 'transformer fault');
   s = s.replace(/\btee\s*see\b/gi, 'TC');
@@ -408,7 +487,7 @@ export function getDispatcherSection(ticketOrLocation) {
  */
 export function detectSafetyViolation(text) {
   if (!text) return null;
-  const lower = text.toLowerCase();
+  const lower = normalizeMishearings(text).toLowerCase();
   for (const keyword of SAFETY_KEYWORDS) {
     if (lower.includes(keyword)) {
       return keyword;
@@ -422,7 +501,7 @@ export function detectSafetyViolation(text) {
  */
 export function isConfirmation(text) {
   if (!text) return false;
-  return CONFIRM_PATTERNS.test(text.trim());
+  return CONFIRM_PATTERNS.test(normalizeMishearings(text).trim());
 }
 
 /**
@@ -430,7 +509,7 @@ export function isConfirmation(text) {
  */
 export function isCancellation(text) {
   if (!text) return false;
-  return CANCEL_PATTERNS.test(text.trim());
+  return CANCEL_PATTERNS.test(normalizeMishearings(text).trim());
 }
 
 /**
@@ -439,8 +518,9 @@ export function isCancellation(text) {
  */
 export function detectTicketClosure(text) {
   if (!text) return null;
-  const ticketMatch = text.match(/\b(?:ticket|tkt|ticket\s*no|ticket\s*id)?\s*#?([0-9]{3,6})\b/i);
-  const isClosure = CLOSURE_PATTERNS.test(text);
+  const normalized = normalizeMishearings(text);
+  const ticketMatch = normalized.match(/\b(?:ticket|tkt|ticket\s*no|ticket\s*id)?\s*#?([0-9]{3,6})\b/i);
+  const isClosure = CLOSURE_PATTERNS.test(normalized);
 
   if (ticketMatch && isClosure) {
     return {
@@ -527,16 +607,21 @@ export function extractLocation(rawText) {
     })
     .join(' ');
 
-  // Reject non-location words: electrical components, commands, trivial words, offline system phrases
-  const NON_LOCATION_WORDS = /^(hi|hello|hey|test|sari|ok|okay|yes|no|problem|fault|issue|line|lines|wire|wires|kambi|feeder|tc|pc|dc|dtr|transformer|pole|post|kambam|fuse|piyush|fees|phase|phases|r-phase|y-phase|b-phase|spark|oil|earth|trip|current|shock|status|pending|repair|clear|cutout|meter|service|work|completed|done|report|offline|mode|enabled|disabled|sync|synced|same|confirm|confirmed)$/i;
+  // Reject non-location words and electrical voltage/capacity ratings
+  const NON_LOCATION_WORDS = /^(hi|hello|hey|test|sari|ok|okay|yes|no|problem|fault|issue|line|lines|wire|wires|kambi|feeder|tc|pc|dc|dtr|lt|ht|transformer|pole|post|kambam|fuse|piyush|fees|phase|phases|r-phase|y-phase|b-phase|spark|oil|earth|trip|current|shock|status|pending|repair|clear|cutout|meter|service|work|completed|done|report|offline|mode|enabled|disabled|sync|synced|same|confirm|confirmed|11kv|22kv|33kv|63kva|100kva|250kva)$/i;
+  const VOLTAGE_RATING_PATTERN = /^\d+\s*(kv|kva|kw|mw|v|amp|a)$/i;
 
-  if (cleanLoc.length < 3 || NON_LOCATION_WORDS.test(cleanLoc)) {
+  if (
+    cleanLoc.length < 3 ||
+    NON_LOCATION_WORDS.test(cleanLoc) ||
+    VOLTAGE_RATING_PATTERN.test(cleanLoc)
+  ) {
     return null;
   }
 
-  // If candidate consists solely of non-location/electrical words (e.g. "Line Problem", "TC Fault")
+  // If candidate consists solely of non-location/electrical/rating words (e.g. "Line Problem", "TC Fault", "11kV")
   const words = cleanLoc.toLowerCase().split(/\s+/);
-  if (words.every((w) => NON_LOCATION_WORDS.test(w))) {
+  if (words.every((w) => NON_LOCATION_WORDS.test(w) || VOLTAGE_RATING_PATTERN.test(w))) {
     return null;
   }
 
@@ -698,12 +783,20 @@ export function parseSpokenFault(rawTranscript, options = {}) {
   };
 }
 
+const SPOKEN_FIELD_LABELS = {
+  phase: 'phase',
+  equipment: 'equipment',
+  fault_type: 'fault type',
+  location: 'location',
+};
+
 /**
  * Apply targeted correction to an existing draft without restarting
  * e.g., "Illa, B-phase" -> updates phase only; "TC-la oil leak" -> updates equipment and fault
  */
 export function applyTargetedCorrection(currentTicket, correctionTranscript) {
   const updated = { ...currentTicket };
+  const changes = [];
   let changedField = null;
   let newValue = null;
 
@@ -715,6 +808,7 @@ export function applyTargetedCorrection(currentTicket, correctionTranscript) {
     updated.phase = newPhase;
     changedField = 'phase';
     newValue = newPhase;
+    changes.push({ field: 'phase', label: SPOKEN_FIELD_LABELS.phase, value: newPhase });
   }
 
   // Check Equipment correction
@@ -723,6 +817,7 @@ export function applyTargetedCorrection(currentTicket, correctionTranscript) {
     updated.equipment = newEquipment;
     changedField = 'equipment';
     newValue = newEquipment;
+    changes.push({ field: 'equipment', label: SPOKEN_FIELD_LABELS.equipment, value: newEquipment });
   }
 
   // Check Fault Type correction
@@ -731,6 +826,7 @@ export function applyTargetedCorrection(currentTicket, correctionTranscript) {
     updated.fault_type = newFault;
     changedField = 'fault_type';
     newValue = newFault;
+    changes.push({ field: 'fault_type', label: SPOKEN_FIELD_LABELS.fault_type, value: newFault });
   }
 
   // Check Location correction
@@ -740,6 +836,17 @@ export function applyTargetedCorrection(currentTicket, correctionTranscript) {
     updated.gps = getCityGpsCoordinates(newLoc);
     changedField = 'location';
     newValue = newLoc;
+    changes.push({ field: 'location', label: SPOKEN_FIELD_LABELS.location, value: newLoc });
+  }
+
+  let changeSummary = '';
+  if (changes.length === 1) {
+    changeSummary = `${changes[0].label} to ${changes[0].value}`;
+  } else if (changes.length === 2) {
+    changeSummary = `${changes[0].label} to ${changes[0].value} and ${changes[1].label} to ${changes[1].value}`;
+  } else if (changes.length > 2) {
+    const parts = changes.map((c) => `${c.label} to ${c.value}`);
+    changeSummary = `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
   }
 
   updated.raw_transcript = `${currentTicket.raw_transcript} [Correction: ${correctionTranscript}]`;
@@ -748,6 +855,8 @@ export function applyTargetedCorrection(currentTicket, correctionTranscript) {
     updatedTicket: updated,
     changedField,
     newValue,
+    changes,
+    changeSummary,
   };
 }
 

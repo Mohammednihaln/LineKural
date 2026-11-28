@@ -94,6 +94,9 @@ export default function AuditDrawer({ ticket, isOpen, onClose }) {
 
           {/* Section 3: Clean JSON payload for FSMAPP / CCMS */}
           <div className="space-y-2">
+            <div className="px-3 py-2 rounded-lg bg-emerald-950/30 border border-emerald-800/50 text-[11px] font-mono text-emerald-300">
+              Engine: Deterministic Edge Parser (Zero-Key Active) • Optional Cloud ASR/LLM (Sarvam AI): Key Not Set (Offline-Safe Fallback)
+            </div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
                 TNPDCL FSMAPP / CCMS Ingestion Payload

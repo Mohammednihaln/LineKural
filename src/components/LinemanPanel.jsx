@@ -12,13 +12,14 @@ import {
   Sparkles, 
   Send, 
   WifiOff, 
-  Headphones,
   Edit3,
   AudioLines,
   HelpCircle,
   Play,
   Zap,
-  Activity
+  Activity,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 export default function LinemanPanel({
@@ -50,6 +51,9 @@ export default function LinemanPanel({
   onForceProcess,
 }) {
   const [manualText, setManualText] = useState('');
+  const [showReviewerControls, setShowReviewerControls] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
 
   // Spacebar key shortcut: starts hands-free session in IDLE, stops it when active
   useEffect(() => {
@@ -91,12 +95,12 @@ export default function LinemanPanel({
             </h2>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            Designed for Voltage-Rated Insulating Gloves, Traffic Noise &amp; Tanglish Dialects
+            Usable with Voltage-Rated Gloves, in Traffic Noise &amp; Tanglish Dialects
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap shrink-0">
             Spacebar = {sessionActive ? 'Stop' : 'Start'}
           </span>
         </div>
@@ -106,51 +110,53 @@ export default function LinemanPanel({
       <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
         
         {/* SECTION 1: Giant Animated Mic Touch Area */}
-        <div className="relative flex flex-col items-center justify-center py-6 px-4 rounded-2xl bg-gradient-to-b from-slate-900 via-slate-900/80 to-[#0B0F19] border-2 border-slate-800 shadow-inner overflow-hidden">
-          {/* Outdoor Sunlight Readability Status Badge */}
-          <div className="absolute top-3 left-4 flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/60">
-              Glove-Ready UI
-            </span>
-            {isOffline && (
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-400 bg-rose-950/60 px-2 py-0.5 rounded border border-rose-800/60 flex items-center gap-1">
-                <WifiOff className="w-3 h-3" /> Offline Queue Active
-              </span>
-            )}
-          </div>
-
-          <div className="absolute top-3 right-4 flex items-center gap-2">
-            {/* Compact en-IN / ta-IN Mic Language Selector */}
-            <div className="flex items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-700/80 text-[11px] font-mono shadow-md">
-              <button
-                type="button"
-                onClick={() => onLanguageChange && onLanguageChange('en-IN')}
-                className={`px-2 py-0.5 rounded-lg font-bold transition cursor-pointer ${
-                  recognitionLang === 'en-IN'
-                    ? 'bg-amber-500 text-slate-950 shadow-md'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="Indian English voice recognition"
-              >
-                EN-IN
-              </button>
-              <button
-                type="button"
-                onClick={() => onLanguageChange && onLanguageChange('ta-IN')}
-                className={`px-2 py-0.5 rounded-lg font-bold transition cursor-pointer ${
-                  recognitionLang === 'ta-IN'
-                    ? 'bg-amber-500 text-slate-950 shadow-md'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="Tamil voice recognition"
-              >
-                TA-IN (தமிழ்)
-              </button>
+        <div className="relative flex flex-col items-center justify-center py-5 px-4 rounded-2xl bg-gradient-to-b from-slate-900 via-slate-900/80 to-[#0B0F19] border-2 border-slate-800 shadow-inner overflow-hidden">
+          {/* Normal-Flow Top Row: Offline Badge (when active) + Language Toggle */}
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {isOffline && (
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-400 bg-rose-950/60 px-2 py-0.5 rounded border border-rose-800/60 flex items-center gap-1 whitespace-nowrap">
+                  <WifiOff className="w-3 h-3" /> Offline Queue Active
+                </span>
+              )}
             </div>
 
-            <div className="hidden sm:flex items-center gap-1 text-xs font-mono text-slate-400">
-              <Headphones className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Earpiece</span>
+            <div className="flex items-center gap-2">
+              {/* Compact en-IN / ta-IN Mic Language Selector */}
+              <div className="flex items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-700/80 text-[11px] font-mono shadow-md">
+                <button
+                  type="button"
+                  onClick={() => onLanguageChange && onLanguageChange('en-IN')}
+                  className={`px-2 py-0.5 rounded-lg font-bold transition cursor-pointer ${
+                    recognitionLang === 'en-IN'
+                      ? 'bg-amber-500 text-slate-950 shadow-md'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                  title="Indian English voice recognition"
+                >
+                  EN-IN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onLanguageChange && onLanguageChange('ta-IN')}
+                  className={`px-2 py-0.5 rounded-lg font-bold transition cursor-pointer ${
+                    recognitionLang === 'ta-IN'
+                      ? 'bg-amber-500 text-slate-950 shadow-md'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                  title="Tamil voice recognition"
+                >
+                  TA-IN (தமிழ்)
+                </button>
+                {recognitionLang === 'en-US' && (
+                  <span
+                    className="px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 font-bold"
+                    title="Automatic network fallback language active"
+                  >
+                    EN-US Fallback
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -353,106 +359,80 @@ export default function LinemanPanel({
             )}
           </div>
 
-          {/* Quick Spoken Voice Sample Chips for Instant Hands-Free Testing */}
-          {sessionActive && flowState === 'LISTENING' && (
+          {/* Quick Spoken Voice Sample Chips for Instant Hands-Free Testing (hidden when active draft is open) */}
+          {sessionActive && flowState === 'LISTENING' && !activeDraftTicket && (
             <div className="p-2 rounded-lg bg-slate-950/60 border border-slate-800 space-y-1.5">
               <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
                 ⚡ Tap to Speak Sample Phrases (Direct Voice Ingestion):
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {!activeDraftTicket ? (
-                  clarificationContext ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onProvideClarification('line problem, repair pending.')}
-                        className="px-2.5 py-1 rounded-md bg-cyan-900/70 hover:bg-cyan-800 text-cyan-200 text-xs font-mono border border-cyan-600 cursor-pointer font-bold"
-                      >
-                        ⚡ "line problem"
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onProvideClarification('R-phase fuse pochu, repair pending.')}
-                        className="px-2.5 py-1 rounded-md bg-amber-900/70 hover:bg-amber-800 text-amber-200 text-xs font-mono border border-amber-600 cursor-pointer font-bold"
-                      >
-                        ⚡ "R-phase fuse pochu"
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onProvideClarification('TC-la oil leak, repair pending.')}
-                        className="px-2.5 py-1 rounded-md bg-amber-900/70 hover:bg-amber-800 text-amber-200 text-xs font-mono border border-amber-600 cursor-pointer font-bold"
-                      >
-                        ⚡ "TC-la oil leak"
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onProvideClarification('kambi arunthuduchu, current adikkuthu.')}
-                        className="px-2.5 py-1 rounded-md bg-rose-900/70 hover:bg-rose-800 text-rose-200 text-xs font-mono border border-rose-600 cursor-pointer font-bold"
-                      >
-                        ⚡ "kambi arunthuduchu"
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onManualTextSubmit('Anna Nagar third street feeder-la R-phase fuse pochu, repair pending.')}
-                        className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-mono border border-slate-700 cursor-pointer"
-                      >
-                        "Anna Nagar 3rd St fuse pochu"
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onManualTextSubmit('Madurai Simmakkal TC-la oil leak, repair pending.')}
-                        className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-mono border border-slate-700 cursor-pointer"
-                      >
-                        "Madurai Simmakkal TC oil leak"
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onManualTextSubmit('Coimbatore Gandhipuram kambi arunthuduchu, current adikkuthu.')}
-                        className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-mono border border-slate-700 cursor-pointer"
-                      >
-                        "Gandhipuram kambi cut"
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onManualTextSubmit('Trichy Thillai Nagar spark adikkuthu, 100 kVA DTR issue.')}
-                        className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-mono border border-slate-700 cursor-pointer"
-                      >
-                        "Trichy Thillai Nagar spark"
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onManualTextSubmit('Vellore Katpadi TC-la oil leak, repair pending.')}
-                        className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-mono border border-slate-700 cursor-pointer"
-                      >
-                        "Vellore Katpadi TC leak"
-                      </button>
-                    </>
-                  )
+                {clarificationContext ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onProvideClarification('line problem, repair pending.')}
+                      className="px-2.5 py-1 rounded-md bg-cyan-900/70 hover:bg-cyan-800 text-cyan-200 text-xs font-mono border border-cyan-600 cursor-pointer font-bold"
+                    >
+                      ⚡ "line problem"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onProvideClarification('R-phase fuse pochu, repair pending.')}
+                      className="px-2.5 py-1 rounded-md bg-amber-900/70 hover:bg-amber-800 text-amber-200 text-xs font-mono border border-amber-600 cursor-pointer font-bold"
+                    >
+                      ⚡ "R-phase fuse pochu"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onProvideClarification('TC-la oil leak, repair pending.')}
+                      className="px-2.5 py-1 rounded-md bg-amber-900/70 hover:bg-amber-800 text-amber-200 text-xs font-mono border border-amber-600 cursor-pointer font-bold"
+                    >
+                      ⚡ "TC-la oil leak"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onProvideClarification('kambi arunthuduchu, current adikkuthu.')}
+                      className="px-2.5 py-1 rounded-md bg-rose-900/70 hover:bg-rose-800 text-rose-200 text-xs font-mono border border-rose-600 cursor-pointer font-bold"
+                    >
+                      ⚡ "kambi arunthuduchu"
+                    </button>
+                  </>
                 ) : (
                   <>
                     <button
                       type="button"
-                      onClick={() => onManualTextSubmit('Confirm')}
-                      className="px-2.5 py-1 rounded-md bg-emerald-900/60 hover:bg-emerald-800 text-emerald-300 text-xs font-mono border border-emerald-700 cursor-pointer font-bold"
-                    >
-                      "Confirm / Sari"
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onManualTextSubmit('Illa, B-phase')}
+                      onClick={() => onManualTextSubmit('Anna Nagar third street feeder-la R-phase fuse pochu, repair pending.')}
                       className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-mono border border-slate-700 cursor-pointer"
                     >
-                      "Illa, B-phase"
+                      "Anna Nagar 3rd St fuse pochu"
                     </button>
                     <button
                       type="button"
-                      onClick={() => onManualTextSubmit('Cancel')}
-                      className="px-2.5 py-1 rounded-md bg-rose-950/60 hover:bg-rose-900 text-rose-300 text-xs font-mono border border-rose-800 cursor-pointer"
+                      onClick={() => onManualTextSubmit('Madurai Simmakkal TC-la oil leak, repair pending.')}
+                      className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-mono border border-slate-700 cursor-pointer"
                     >
-                      "Cancel"
+                      "Madurai Simmakkal TC oil leak"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onManualTextSubmit('Coimbatore Gandhipuram kambi arunthuduchu, current adikkuthu.')}
+                      className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-mono border border-slate-700 cursor-pointer"
+                    >
+                      "Gandhipuram kambi cut"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onManualTextSubmit('Trichy Thillai Nagar spark adikkuthu, 100 kVA DTR issue.')}
+                      className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-mono border border-slate-700 cursor-pointer"
+                    >
+                      "Trichy Thillai Nagar spark"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onManualTextSubmit('Vellore Katpadi TC-la oil leak, repair pending.')}
+                      className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-mono border border-slate-700 cursor-pointer"
+                    >
+                      "Vellore Katpadi TC leak"
                     </button>
                   </>
                 )}
@@ -497,7 +477,7 @@ export default function LinemanPanel({
         </div>
 
         {/* SECTION 3: Missing / Ambiguous Input Clarification Box */}
-        {flowState === 'LISTENING' && !activeDraftTicket && (
+        {clarificationContext && !activeDraftTicket && (
           <div className="p-4 rounded-xl bg-amber-950/30 border-2 border-amber-500/60 space-y-3 animate-in fade-in">
             <div className="flex items-start gap-3">
               <div className="p-2 bg-amber-500/20 text-amber-400 rounded-lg shrink-0">
@@ -553,7 +533,7 @@ export default function LinemanPanel({
             {/* 10 Fields Structured Layout */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400 uppercase font-mono text-[10px]">1. Location</span>
+                <span className="text-slate-400 uppercase font-mono text-[10px]">Location</span>
                 <input
                   type="text"
                   value={activeDraftTicket.location || ''}
@@ -563,7 +543,7 @@ export default function LinemanPanel({
               </div>
 
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400 uppercase font-mono text-[10px]">2. Equipment</span>
+                <span className="text-slate-400 uppercase font-mono text-[10px]">Equipment</span>
                 <input
                   type="text"
                   value={activeDraftTicket.equipment || ''}
@@ -573,7 +553,7 @@ export default function LinemanPanel({
               </div>
 
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400 uppercase font-mono text-[10px]">3. Phase</span>
+                <span className="text-slate-400 uppercase font-mono text-[10px]">Phase</span>
                 <div className="flex items-center justify-between mt-1">
                   <span className="text-cyan-300 font-mono font-bold text-sm">
                     {activeDraftTicket.phase || <span className="text-slate-500 italic font-normal">— (Unmentioned)</span>}
@@ -597,7 +577,7 @@ export default function LinemanPanel({
               </div>
 
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800">
-                <span className="text-slate-400 uppercase font-mono text-[10px]">4. Fault Type</span>
+                <span className="text-slate-400 uppercase font-mono text-[10px]">Fault Type</span>
                 <input
                   type="text"
                   value={activeDraftTicket.fault_type || ''}
@@ -608,7 +588,7 @@ export default function LinemanPanel({
 
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 sm:col-span-2">
                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 uppercase">
-                  <span>5-10. Metadata (Status, Conf, GPS, Stamp)</span>
+                  <span>Field Telemetry (GPS &amp; Time)</span>
                   <span className="text-emerald-400">{activeDraftTicket.status} • {(activeDraftTicket.confidence_score * 100).toFixed(0)}% Conf</span>
                 </div>
                 <div className="text-[11px] text-slate-300 font-mono mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -678,135 +658,156 @@ export default function LinemanPanel({
           </div>
         )}
 
-        {/* SECTION 5: 5 Clickable Test Scenarios Grid (Reviewer One-Click Simulation) */}
-        <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4" /> 5 Reviewer Test Scenarios (Zero-Mic Simulation)
-            </span>
-            <span className="text-[10px] font-mono text-slate-500">Instant Automated Review</span>
-          </div>
+        {/* COLLAPSIBLE CONTAINER: Reviewer Demo Controls (Zero-Mic Testing) */}
+        <div className="rounded-2xl bg-slate-900/60 border border-slate-800 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowReviewerControls((prev) => !prev)}
+            className="w-full px-4 py-3 flex items-center justify-between gap-3 bg-slate-900/90 hover:bg-slate-800/80 transition cursor-pointer text-left"
+          >
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                Reviewer Demo Controls (Zero-Mic Testing)
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
+                5 Scenarios + Text Input
+              </span>
+              {showReviewerControls ? (
+                <ChevronUp className="w-4 h-4 text-slate-400" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-slate-400" />
+              )}
+            </div>
+          </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {/* Scenario 1: Normal Tanglish Fault */}
-            <button
-              onClick={() => onRunScenario(1)}
-              className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-amber-500 text-left transition cursor-pointer group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[10px] font-mono text-amber-400 font-bold">Scenario 1</span>
-                <div className="text-xs font-bold text-white group-hover:text-amber-300 mt-0.5">
-                  Normal Tanglish Fault
-                </div>
-                <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">
-                  "Anna Nagar third street feeder-la R-phase fuse pochu, repair pending."
-                </div>
-              </div>
-              <div className="mt-2 text-[10px] text-emerald-400 flex items-center gap-1 font-mono">
-                <Play className="w-3 h-3" /> Test Normal Flow
-              </div>
-            </button>
+          {showReviewerControls && (
+            <div className="p-4 space-y-4 border-t border-slate-800">
+              {/* SECTION 5: 5 Clickable Test Scenarios Grid (Reviewer One-Click Simulation) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {/* Scenario 1: Normal Tanglish Fault */}
+                  <button
+                    onClick={() => onRunScenario(1)}
+                    className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-amber-500 text-left transition cursor-pointer group flex flex-col justify-between"
+                  >
+                    <div>
+                      <span className="text-[10px] font-mono text-amber-400 font-bold">Scenario 1</span>
+                      <div className="text-xs font-bold text-white group-hover:text-amber-300 mt-0.5">
+                        Normal Tanglish Fault
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">
+                        "Anna Nagar third street feeder-la R-phase fuse pochu, repair pending."
+                      </div>
+                    </div>
+                    <div className="mt-2 text-[10px] text-emerald-400 flex items-center gap-1 font-mono">
+                      <Play className="w-3 h-3" /> Test Normal Flow
+                    </div>
+                  </button>
 
-            {/* Scenario 2: Noisy Audio Simulation */}
-            <button
-              onClick={() => onRunScenario(2)}
-              className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-rose-500 text-left transition cursor-pointer group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[10px] font-mono text-rose-400 font-bold">Scenario 2</span>
-                <div className="text-xs font-bold text-white group-hover:text-rose-300 mt-0.5">
-                  Noisy Audio (&lt;70% Conf)
-                </div>
-                <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">
-                  Outdoor rain/traffic hum. Retry prompt -&gt; 2nd attempt flags 'Needs Review'.
-                </div>
-              </div>
-              <div className="mt-2 text-[10px] text-rose-400 flex items-center gap-1 font-mono">
-                <Play className="w-3 h-3" /> Test Noise Threshold
-              </div>
-            </button>
+                  {/* Scenario 2: Noisy Audio Simulation */}
+                  <button
+                    onClick={() => onRunScenario(2)}
+                    className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-rose-500 text-left transition cursor-pointer group flex flex-col justify-between"
+                  >
+                    <div>
+                      <span className="text-[10px] font-mono text-rose-400 font-bold">Scenario 2</span>
+                      <div className="text-xs font-bold text-white group-hover:text-rose-300 mt-0.5">
+                        Noisy Audio (&lt;70% Conf)
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">
+                        Outdoor rain/traffic hum. Retry prompt -&gt; 2nd attempt flags 'Needs Review'.
+                      </div>
+                    </div>
+                    <div className="mt-2 text-[10px] text-rose-400 flex items-center gap-1 font-mono">
+                      <Play className="w-3 h-3" /> Test Noise Threshold
+                    </div>
+                  </button>
 
-            {/* Scenario 3: Missing Fault Follow-Up */}
-            <button
-              onClick={() => onRunScenario(3)}
-              className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-cyan-500 text-left transition cursor-pointer group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[10px] font-mono text-cyan-400 font-bold">Scenario 3</span>
-                <div className="text-xs font-bold text-white group-hover:text-cyan-300 mt-0.5">
-                  Missing Fault Follow-Up
-                </div>
-                <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">
-                  "Anna Nagar third street-la problem" -&gt; Speaks follow-up clarification.
-                </div>
-              </div>
-              <div className="mt-2 text-[10px] text-cyan-400 flex items-center gap-1 font-mono">
-                <Play className="w-3 h-3" /> Test Ambiguity Engine
-              </div>
-            </button>
+                  {/* Scenario 3: Missing Fault Follow-Up */}
+                  <button
+                    onClick={() => onRunScenario(3)}
+                    className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-cyan-500 text-left transition cursor-pointer group flex flex-col justify-between"
+                  >
+                    <div>
+                      <span className="text-[10px] font-mono text-cyan-400 font-bold">Scenario 3</span>
+                      <div className="text-xs font-bold text-white group-hover:text-cyan-300 mt-0.5">
+                        Missing Fault Follow-Up
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">
+                        "Anna Nagar third street-la problem" -&gt; Speaks follow-up clarification.
+                      </div>
+                    </div>
+                    <div className="mt-2 text-[10px] text-cyan-400 flex items-center gap-1 font-mono">
+                      <Play className="w-3 h-3" /> Test Ambiguity Engine
+                    </div>
+                  </button>
 
-            {/* Scenario 4: Blocked "Line Clear" Safety Alert */}
-            <button
-              onClick={() => onRunScenario(4)}
-              className="p-3 rounded-xl bg-red-950/30 hover:bg-red-950/50 border border-red-800/80 hover:border-red-500 text-left transition cursor-pointer group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[10px] font-mono text-red-400 font-bold">Scenario 4</span>
-                <div className="text-xs font-bold text-red-200 group-hover:text-red-100 mt-0.5">
-                  Blocked Safety Guardrail
-                </div>
-                <div className="text-[11px] text-slate-300 mt-1 line-clamp-2">
-                  "Line clear venum, 11kV feeder isolation pannunga" -&gt; Safety buzzer &amp; block.
-                </div>
-              </div>
-              <div className="mt-2 text-[10px] text-red-400 flex items-center gap-1 font-mono">
-                <ShieldAlert className="w-3 h-3" /> Test PTW Guardrail
-              </div>
-            </button>
+                  {/* Scenario 4: Blocked "Line Clear" Safety Alert */}
+                  <button
+                    onClick={() => onRunScenario(4)}
+                    className="p-3 rounded-xl bg-red-950/30 hover:bg-red-950/50 border border-red-800/80 hover:border-red-500 text-left transition cursor-pointer group flex flex-col justify-between"
+                  >
+                    <div>
+                      <span className="text-[10px] font-mono text-red-400 font-bold">Scenario 4</span>
+                      <div className="text-xs font-bold text-red-200 group-hover:text-red-100 mt-0.5">
+                        Blocked Safety Guardrail
+                      </div>
+                      <div className="text-[11px] text-slate-300 mt-1 line-clamp-2">
+                        "Line clear venum, 11kV feeder isolation pannunga" -&gt; Safety buzzer &amp; block.
+                      </div>
+                    </div>
+                    <div className="mt-2 text-[10px] text-red-400 flex items-center gap-1 font-mono">
+                      <ShieldAlert className="w-3 h-3" /> Test PTW Guardrail
+                    </div>
+                  </button>
 
-            {/* Scenario 5: Offline Queue & Sync */}
-            <button
-              onClick={() => onRunScenario(5)}
-              className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-teal-500 text-left transition cursor-pointer group sm:col-span-2 lg:col-span-2 flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[10px] font-mono text-teal-400 font-bold">Scenario 5</span>
-                <div className="text-xs font-bold text-white group-hover:text-teal-300 mt-0.5">
-                  Offline Storage &amp; Auto-Sync Flow
-                </div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  Simulates loss of 4G network, saves confirmed ticket with GPS to localStorage, speaks offline prompt, then reconnects and auto-syncs to dispatch!
-                </div>
+                  {/* Scenario 5: Offline Queue & Sync */}
+                  <button
+                    onClick={() => onRunScenario(5)}
+                    className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-teal-500 text-left transition cursor-pointer group sm:col-span-2 lg:col-span-2 flex flex-col justify-between"
+                  >
+                    <div>
+                      <span className="text-[10px] font-mono text-teal-400 font-bold">Scenario 5</span>
+                      <div className="text-xs font-bold text-white group-hover:text-teal-300 mt-0.5">
+                        Offline Storage &amp; Auto-Sync Flow
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1">
+                        Simulates loss of 4G network, saves confirmed ticket with GPS to localStorage, speaks offline prompt, then reconnects and auto-syncs to dispatch!
+                      </div>
+                    </div>
+                    <div className="mt-2 text-[10px] text-teal-400 flex items-center gap-1 font-mono">
+                      <Play className="w-3 h-3" /> Test Offline &amp; Auto-Sync
+                    </div>
+                  </button>
               </div>
-              <div className="mt-2 text-[10px] text-teal-400 flex items-center gap-1 font-mono">
-                <Play className="w-3 h-3" /> Test Offline &amp; Auto-Sync
-              </div>
-            </button>
-          </div>
-        </div>
 
-        {/* SECTION 6: Fallback Tanglish Text Input Box */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Fallback Manual Speech Simulator / Text Box:</span>
-            <span className="font-mono text-[11px]">Chennai / Kongu / Madurai Tanglish</span>
-          </div>
-          <form onSubmit={handleManualFormSubmit} className="flex gap-2">
-            <input
-              type="text"
-              value={manualText}
-              onChange={(e) => setManualText(e.target.value)}
-              placeholder="e.g.: Madurai Simmakkal TC-la oil leak, R-phase fuse pochu"
-              className="flex-1 bg-slate-950 border border-slate-700 px-3.5 py-2 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-amber-500/20 active:scale-95"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Parse</span>
-            </button>
-          </form>
+              {/* SECTION 6: Fallback Tanglish Text Input Box */}
+              <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>Fallback Manual Speech Simulator / Text Box:</span>
+                  <span className="font-mono text-[11px]">Chennai / Kongu / Madurai Tanglish or தமிழ்</span>
+                </div>
+                <form onSubmit={handleManualFormSubmit} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={manualText}
+                    onChange={(e) => setManualText(e.target.value)}
+                    placeholder="e.g.: Madurai Simmakkal TC-la oil leak, or அண்ணா நகர் ஃபியூஸ் போச்சு"
+                    className="flex-1 bg-slate-950 border border-slate-700 px-3.5 py-2 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-amber-500/20 active:scale-95"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Parse</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
 
       </div>

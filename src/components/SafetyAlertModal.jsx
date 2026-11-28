@@ -49,10 +49,10 @@ export default function SafetyAlertModal({ violationKeyword, onDismiss }) {
             <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>Contact Substation Shift In-Charge / Section Officer:</span>
+                <span>Contact Substation Shift In-Charge / TNPDCL Minnagam 24x7 Helpline:</span>
               </div>
-              <span className="font-mono text-amber-300 font-bold bg-amber-950/40 px-2 py-1 rounded border border-amber-800/50">
-                044-2621-3482
+              <span className="font-mono text-amber-300 font-bold bg-amber-950/40 px-2.5 py-1 rounded border border-amber-800/50 shrink-0">
+                94987 94987
               </span>
             </div>
 
