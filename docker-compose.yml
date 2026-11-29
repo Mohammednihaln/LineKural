@@ -1,0 +1,7 @@
+services:
+  linekural:
+    build: .
+    container_name: linekural-app
+    ports:
+      - "3000:80"
+    restart: unless-stopped

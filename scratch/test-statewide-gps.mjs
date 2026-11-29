@@ -226,6 +226,43 @@ console.log(`parseSpokenFault("கம்பி கட் ஆயிடுச்�
 console.log(`Merged ("வேலூர்" + "கம்பி அழுதுடுச்சு") -> Loc: "${mergedWire.ticket?.location}", Equip: "${mergedWire.ticket?.equipment}", Fault: "${mergedWire.ticket?.fault_type}" [${mergedOk ? 'PASS' : 'FAIL'}]`);
 if (!lineMissingOk || !kambiAzhuthuOk || !kambiCutOk || !mergedOk) allPassed = false;
 
+console.log('\n=== TEST 17: PARSER POLISH (இறந்த WIRE, REPEATED CITY, SCENARIO 2 NOISE PREFIX) ===');
+const kambiIrantha = parseSpokenFault('கம்பி இறந்துவிட்டது');
+const kambiIranthaOk =
+  kambiIrantha.isMissingLocation === true &&
+  kambiIrantha.pendingFault === 'Snapped Overhead Line' &&
+  kambiIrantha.pendingEquipment === 'LT Distribution Line';
+const dedupCity = extractLocation('Madurai Madurai');
+const dedupCityOk = dedupCity === 'Madurai';
+const scenario2Loc = extractLocation('Satham adhigam... Anna Nagar road-la fuse pochu kambi issue...');
+const scenario2LocOk = scenario2Loc === 'Anna Nagar Road';
+console.log(`parseSpokenFault("கம்பி இறந்துவிட்டது") -> isMissingLocation: ${kambiIrantha.isMissingLocation}, pendingFault: "${kambiIrantha.pendingFault}" [${kambiIranthaOk ? 'PASS' : 'FAIL'}]`);
+console.log(`extractLocation("Madurai Madurai") -> "${dedupCity}" [${dedupCityOk ? 'PASS' : 'FAIL'}]`);
+console.log(`extractLocation(Scenario 2) -> "${scenario2Loc}" [${scenario2LocOk ? 'PASS' : 'FAIL'}]`);
+if (!kambiIranthaOk || !dedupCityOk || !scenario2LocOk) allPassed = false;
+
+console.log('\n=== TEST 18: VELLORE KAMBI IRANTHAVITTATHU & CLIPPED PHASE CORRECTION ("be") ===');
+const velloreIrantha = parseSpokenFault('வேலூர்ல கம்பி இறந்துவிட்டது');
+const velloreIranthaOk =
+  velloreIrantha.ticket?.location === 'Vellore' &&
+  velloreIrantha.ticket?.equipment === 'LT Distribution Line' &&
+  velloreIrantha.ticket?.fault_type === 'Snapped Overhead Line';
+const scenario2Full = extractLocation('Satham Adhigam... Anna Nagar Road-la fuse pochu');
+const scenario2FullOk = scenario2Full === 'Anna Nagar Road';
+const beDraft = parseSpokenFault('Madurai Simmakkal TC-la oil leak').ticket;
+const beCorrected = applyTargetedCorrection(beDraft, 'be');
+const rpscCorrected = applyTargetedCorrection(beDraft, 'rpsc');
+const whyCorrected = applyTargetedCorrection(beDraft, 'why');
+const bePhaseOk =
+  beCorrected.updatedTicket.phase === 'B-Phase' &&
+  beCorrected.updatedTicket.location === 'Madurai Simmakkal' &&
+  rpscCorrected.updatedTicket.phase === 'R-Phase' &&
+  whyCorrected.updatedTicket.phase === 'Y-Phase';
+console.log(`parseSpokenFault("வேலூர்ல கம்பி இறந்துவிட்டது") -> Loc: "${velloreIrantha.ticket?.location}", Equip: "${velloreIrantha.ticket?.equipment}", Fault: "${velloreIrantha.ticket?.fault_type}" [${velloreIranthaOk ? 'PASS' : 'FAIL'}]`);
+console.log(`extractLocation("Satham Adhigam... Anna Nagar Road-la fuse pochu") -> "${scenario2Full}" [${scenario2FullOk ? 'PASS' : 'FAIL'}]`);
+console.log(`applyTargetedCorrection("be"/"rpsc"/"why") -> ${beCorrected.updatedTicket.phase}/${rpscCorrected.updatedTicket.phase}/${whyCorrected.updatedTicket.phase} [${bePhaseOk ? 'PASS' : 'FAIL'}]`);
+if (!velloreIranthaOk || !scenario2FullOk || !bePhaseOk) allPassed = false;
+
 if (allPassed) {
   console.log('\n🎉 ALL STATEWIDE GPS, TAMIL UNICODE & CORRECTION TESTS PASSED DETERMINISTICALLY!');
 } else {

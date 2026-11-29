@@ -32,6 +32,7 @@ export function sanitizeTextForTTS(text) {
     .replace(/\bTC-la\b/gi, 'T C la')
     .replace(/\bTC\b/g, 'T C')
     .replace(/\bDTR\b/gi, 'D T R')
+    .replace(/\bT\.\s*Nagar\b/gi, 'T Nagar')
     .replace(/\b1\s+offline\s+tickets\b/gi, '1 offline ticket');
 }
 

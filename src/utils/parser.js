@@ -263,7 +263,7 @@ export function normalizeMishearings(text) {
 
   // 0. Broad Tamil ASR phonetic variants for snapped overhead wire (before single-word "கம்பி" mapping)
   s = s.replace(
-    /கம்பி(?:யா)?\s*(?:அறுந்த|அழுத|விழுந்த|உடைஞ்ச|உடைந்த|வந்துட|கட்)[^\s.,!?]*/gu,
+    /கம்பி(?:யா)?\s*(?:அறுந்த|அழுத|இறந்த|விழுந்த|உடைஞ்ச|உடைந்த|வந்துட|கட்)[^\s.,!?]*/gu,
     'kambi arunthuduchu'
   );
 
@@ -636,8 +636,10 @@ export function extractLocation(rawText, options = {}) {
 
   if (!locationCandidate) return null;
 
-  // Clean trailing Tanglish postpositions and helper words
+  // Clean leading noise-simulation prefixes and trailing Tanglish postpositions/helper words
   let cleanLoc = locationCandidate
+    .replace(/^satham\s+adhigam\b[\s.,…-]*/i, '')
+    .replace(/^[.,…\s-]+/, '')
     .replace(/-?la$/i, '')
     .replace(/\b(near|kitta|pakkathula|area|side)\b/gi, '')
     .trim();
@@ -656,7 +658,7 @@ export function extractLocation(rawText, options = {}) {
     .replace(/\bfourth\s*street\b/gi, '4th Street')
     .replace(/\bfifth\s*street\b/gi, '5th Street');
 
-  // Title case for clean presentation
+  // Title case for clean presentation and deduplicate adjacent repeated words
   cleanLoc = cleanLoc
     .split(/\s+/)
     .map((w) => {
@@ -666,7 +668,8 @@ export function extractLocation(rawText, options = {}) {
       if (w.length <= 2 && w.toUpperCase() === w) return w;
       return w.charAt(0).toUpperCase() + w.slice(1);
     })
-    .join(' ');
+    .join(' ')
+    .replace(/\b(\w+)(?:\s+\1\b)+/gi, '$1');
 
   // Clean trailing punctuation and any residual locative suffixes
   cleanLoc = cleanLoc
@@ -871,6 +874,18 @@ const SPOKEN_FIELD_LABELS = {
 };
 
 /**
+ * Extract single-syllable Chrome en-IN phase clippings ONLY during targeted draft correction
+ */
+export function extractCorrectionPhase(text) {
+  if (!text) return null;
+  const trimmed = text.trim().replace(/[.,!?]+$/, '').trim();
+  if (/^(?:illa[\s,]+|no[\s,]+)?(b|be|bee|b\s*face|b\s*phase)$/i.test(trimmed)) return 'B-Phase';
+  if (/^(?:illa[\s,]+|no[\s,]+)?(r|are|our|r\s*face|r\s*phase|rpsc)$/i.test(trimmed)) return 'R-Phase';
+  if (/^(?:illa[\s,]+|no[\s,]+)?(y|why|y\s*face|y\s*phase)$/i.test(trimmed)) return 'Y-Phase';
+  return null;
+}
+
+/**
  * Apply targeted correction to an existing draft without restarting
  * e.g., "Illa, B-phase" -> updates phase only; "TC-la oil leak" -> updates equipment and fault
  */
@@ -882,8 +897,8 @@ export function applyTargetedCorrection(currentTicket, correctionTranscript) {
 
   const normalized = normalizeMishearings(correctionTranscript);
 
-  // Check Phase correction
-  const newPhase = extractPhase(normalized);
+  // Check Phase correction (includes clipped single-syllable phase tokens in correction context)
+  const newPhase = extractCorrectionPhase(normalized) || extractPhase(normalized);
   if (newPhase) {
     updated.phase = newPhase;
     changedField = 'phase';

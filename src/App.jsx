@@ -18,6 +18,7 @@ import {
   extractLocation,
   extractEquipment,
   extractFaultType,
+  extractCorrectionPhase,
   normalizeMishearings,
   applyTargetedCorrection, 
   generateReadBackText, 
@@ -111,6 +112,8 @@ export default function App() {
   const cleanupAudioMonitorRef = useRef(null);
   const syncOfflineQueueRef = useRef(null);
   const isScenario5Ref = useRef(false);
+  const ttsResumeTimerRef = useRef(null);
+  const ttsSequenceRef = useRef(0);
 
   const isTamilMode = useCallback(() => recognitionLangRef.current === 'ta-IN', []);
 
@@ -219,8 +222,13 @@ export default function App() {
     isRecognitionRunningRef.current = false;
   }, []);
 
-  // End the hands-free session and return to IDLE
+  // End the hands-free session and return to IDLE (preserves activeDraftTicket across mic timeout)
   const endHandsFreeSession = useCallback((reason) => {
+    ttsSequenceRef.current += 1;
+    if (ttsResumeTimerRef.current) {
+      clearTimeout(ttsResumeTimerRef.current);
+      ttsResumeTimerRef.current = null;
+    }
     safelyStopRecognition();
     if (cleanupAudioMonitorRef.current) {
       cleanupAudioMonitorRef.current();
@@ -237,6 +245,17 @@ export default function App() {
     clarificationContextRef.current = null;
     setNoiseAttemptCount(0);
     noiseAttemptCountRef.current = 0;
+  }, [safelyStopRecognition]);
+
+  // Immediately interrupt any active TTS, pending resume timers, and recognition
+  const cancelActiveAudioAndRecognition = useCallback(() => {
+    ttsSequenceRef.current += 1;
+    if (ttsResumeTimerRef.current) {
+      clearTimeout(ttsResumeTimerRef.current);
+      ttsResumeTimerRef.current = null;
+    }
+    stopSpeaking();
+    safelyStopRecognition();
   }, [safelyStopRecognition]);
 
   // Forward declaration of processTranscript ref
@@ -379,7 +398,12 @@ export default function App() {
   // Stops SpeechRecognition BEFORE speaking so mic NEVER hears its own TTS audio.
   // In utterance.onend: if shouldResumeMic is true, waits 350ms and auto-resumes SpeechRecognition.
   const speakAndResumeMic = useCallback((text, { shouldResumeMic = true } = {}) => {
-    // 1. Immediately stop recognition before TTS speaks
+    // 1. Immediately cancel previous resume timer & stop recognition before TTS speaks
+    const playbackSeq = ++ttsSequenceRef.current;
+    if (ttsResumeTimerRef.current) {
+      clearTimeout(ttsResumeTimerRef.current);
+      ttsResumeTimerRef.current = null;
+    }
     safelyStopRecognition();
     setFlowState('SPEAKING');
     flowStateRef.current = 'SPEAKING';
@@ -387,7 +411,9 @@ export default function App() {
 
     if (!voiceEnabled) {
       if (shouldResumeMic && sessionActiveRef.current) {
-        setTimeout(() => {
+        ttsResumeTimerRef.current = setTimeout(() => {
+          ttsResumeTimerRef.current = null;
+          if (ttsSequenceRef.current !== playbackSeq) return;
           if (sessionActiveRef.current) {
             setFlowState('LISTENING');
             flowStateRef.current = 'LISTENING';
@@ -401,8 +427,11 @@ export default function App() {
       return;
     }
 
-    // 2. Speak via SpeechSynthesis
-    speakText(text, () => {
+    // 2. Speak via SpeechSynthesis (clean TTS pronunciation only, preserving UI/ticket text)
+    const spokenText = text.replace(/\bT\.\s*Nagar\b/gi, 'T Nagar');
+    speakText(spokenText, () => {
+      if (ttsSequenceRef.current !== playbackSeq) return;
+
       // 3. TTS finished (onend callback)
       if (!sessionActiveRef.current) {
         setFlowState('IDLE');
@@ -412,7 +441,9 @@ export default function App() {
 
       if (shouldResumeMic) {
         // Wait 550ms settling delay to prevent mic from capturing room echo
-        setTimeout(() => {
+        ttsResumeTimerRef.current = setTimeout(() => {
+          ttsResumeTimerRef.current = null;
+          if (ttsSequenceRef.current !== playbackSeq) return;
           if (sessionActiveRef.current) {
             setFlowState('LISTENING');
             flowStateRef.current = 'LISTENING';
@@ -551,7 +582,7 @@ export default function App() {
       noiseAttemptCountRef.current = 0;
 
       speakAndResumeMic(
-        isTamilMode() ? `Ticket ${ticketToSave.ticket_id} logged.` : 'Ticket logged.',
+        isTamilMode() ? `Ticket ${ticketToSave.ticket_id} log aayiduchu.` : 'Ticket logged.',
         {
           shouldResumeMic: false,
         }
@@ -568,7 +599,7 @@ export default function App() {
     clarificationContextRef.current = null;
     setCurrentTranscript('');
     speakAndResumeMic(
-      isTamilMode() ? 'Report cancelled.' : 'Draft cancelled.',
+      isTamilMode() ? 'Report cancel aayiduchu.' : 'Draft cancelled.',
       { shouldResumeMic: false }
     );
   }, [speakAndResumeMic, isTamilMode]);
@@ -668,9 +699,10 @@ export default function App() {
           handleConfirmDraft();
           return;
         }
-        // Targeted correction (e.g. "Illa, B-phase", "Maathu", "B-phase", or Tamil Unicode)
+        // Targeted correction (e.g. "Illa, B-phase", "Maathu", "be", "b face", "rpsc", "why")
         const lower = normalizeMishearings(rawText).toLowerCase();
-        if (lower.includes('illa') || lower.includes('no') || lower.includes('maathu') || lower.includes('change') ||
+        const isClippedPhase = Boolean(extractCorrectionPhase(rawText));
+        if (isClippedPhase || lower.includes('illa') || lower.includes('no') || lower.includes('maathu') || lower.includes('change') ||
             lower.includes('phase') || lower.includes('feeder') || lower.includes('tc') || lower.includes('transformer')) {
           const correctionResult = applyTargetedCorrection(activeDraftTicketRef.current, rawText);
           if (correctionResult.changedField) {
@@ -791,6 +823,20 @@ export default function App() {
       } else if (clarificationContextRef.current && clarificationContextRef.current.location) {
         const savedLocation = clarificationContextRef.current.location;
         const newLoc = extractLocation(effectiveText, { strictKnownOnly: true });
+        const hasFaultOrEquipment = Boolean(
+          extractFaultType(effectiveText) || extractEquipment(effectiveText)
+        );
+        if (!newLoc && !hasFaultOrEquipment) {
+          // Follow-up was unrecognizable garbage (e.g. "aur ek", "hardware") -> preserve saved location and prompt differently
+          playSound('warning');
+          speakAndResumeMic(
+            isTamilMode()
+              ? 'Fault puriyala. Fuse, TC, illa line issue sollunga.'
+              : 'Did not catch the fault. Say fuse, transformer, or line issue.',
+            { shouldResumeMic: true }
+          );
+          return;
+        }
         if (!newLoc) {
           effectiveText = `${savedLocation} ${effectiveText}`;
         }
@@ -896,13 +942,12 @@ export default function App() {
   // 1-Click Activate Hands-Free Voice Session:
   // Starts Hardware Microphone Monitor & SpeechRecognition IMMEDIATELY inside user's click gesture!
   const handleStartSession = useCallback(() => {
+    cancelActiveAudioAndRecognition();
     playSound('activate');
     setSessionActive(true);
     sessionActiveRef.current = true;
     setCurrentTranscript('');
     accumulatedTranscriptRef.current = '';
-    setActiveDraftTicket(null);
-    activeDraftTicketRef.current = null;
     setClarificationContext(null);
     clarificationContextRef.current = null;
     setNoiseAttemptCount(0);
@@ -924,16 +969,18 @@ export default function App() {
       liveGpsRef.current = coords;
     });
 
-    // Speak language-aware greeting first, then wait settling delay and auto-transition to LISTENING
-    const greeting = isTamilMode() ? 'Sollunga, enga, enna fault?' : 'Tell me the location and fault.';
+    // Speak language-aware greeting first (or confirm prompt if an unconfirmed draft survived mic timeout)
+    const greeting = activeDraftTicketRef.current
+      ? (isTamilMode() ? 'Draft ready-aa irukku. Confirm, illa change sollunga.' : 'Draft still open. Say confirm, a correction, or a new fault.')
+      : (isTamilMode() ? 'Sollunga, enga, enna fault?' : 'Tell me the location and fault.');
     speakAndResumeMic(greeting, { shouldResumeMic: true });
-  }, [speakAndResumeMic, isTamilMode]);
+  }, [cancelActiveAudioAndRecognition, speakAndResumeMic, isTamilMode]);
 
   // Stop Hands-Free Voice Session Manually
   const handleStopSession = useCallback(() => {
-    stopSpeaking();
+    cancelActiveAudioAndRecognition();
     endHandsFreeSession('Manual user stop');
-  }, [endHandsFreeSession]);
+  }, [cancelActiveAudioAndRecognition, endHandsFreeSession]);
 
   // Force Process Current Spoken Transcript immediately
   const handleForceProcess = useCallback(() => {
@@ -1016,14 +1063,18 @@ export default function App() {
 
   // Simulate 2nd Noisy Attempt (Bugfix #5)
   const handleSimulateSecondNoiseAttempt = useCallback(() => {
+    cancelActiveAudioAndRecognition();
     setNoiseAttemptCount(1);
     noiseAttemptCountRef.current = 1;
     const text = 'Satham adhigam... Anna Nagar road-la fuse pochu kambi issue...';
     processTranscript(text, { confidence: 0.58, isScenario: true });
-  }, [processTranscript]);
+  }, [cancelActiveAudioAndRecognition, processTranscript]);
 
   // 5 Clickable Test Scenarios Execution
   const handleRunScenario = useCallback((scenarioIndex) => {
+    // Interrupt any active TTS/recognition/timers before launching the selected scenario
+    cancelActiveAudioAndRecognition();
+
     // Cleanly reset prior scenario/draft state before launching the selected scenario
     setActiveDraftTicket(null);
     activeDraftTicketRef.current = null;
@@ -1110,7 +1161,7 @@ export default function App() {
       default:
         break;
     }
-  }, [processTranscript, speakAndResumeMic, formatDraftReadBack]);
+  }, [cancelActiveAudioAndRecognition, processTranscript, speakAndResumeMic, formatDraftReadBack]);
 
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans">
