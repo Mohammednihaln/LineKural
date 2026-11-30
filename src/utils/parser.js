@@ -207,9 +207,18 @@ const TAMIL_UNICODE_MAPPINGS = [
   ['லைன் ப்ராப்ளம்', 'line problem'],
   ['கரண்ட் அடிக்குது', 'current adikkuthu'],
   ['ஆயில் லீக்', 'oil leak'],
+  ['ஆர் ஃபேஸ்', 'R-phase'],
+  ['ஒய் ஃபேஸ்', 'Y-phase'],
+  ['பீ ஃபேஸ்', 'B-phase'],
+  ['பி ஃபேஸ்', 'B-phase'],
   ['ஆர் பேஸ்', 'R-phase'],
+  ['ஆர் பேசு', 'R-phase'],
   ['ஒய் பேஸ்', 'Y-phase'],
+  ['ஒய் பேசு', 'Y-phase'],
+  ['பீ பேஸ்', 'B-phase'],
+  ['பீ பேசு', 'B-phase'],
   ['பி பேஸ்', 'B-phase'],
+  ['பி பேசு', 'B-phase'],
 
   // Single-word electrical/fault terms
   ['டிரான்ஸ்பார்மர்', 'TC'],
@@ -878,10 +887,11 @@ const SPOKEN_FIELD_LABELS = {
  */
 export function extractCorrectionPhase(text) {
   if (!text) return null;
-  const trimmed = text.trim().replace(/[.,!?]+$/, '').trim();
-  if (/^(?:illa[\s,]+|no[\s,]+)?(b|be|bee|b\s*face|b\s*phase)$/i.test(trimmed)) return 'B-Phase';
-  if (/^(?:illa[\s,]+|no[\s,]+)?(r|are|our|r\s*face|r\s*phase|rpsc)$/i.test(trimmed)) return 'R-Phase';
-  if (/^(?:illa[\s,]+|no[\s,]+)?(y|why|y\s*face|y\s*phase)$/i.test(trimmed)) return 'Y-Phase';
+  const normalized = normalizeMishearings(text);
+  const trimmed = normalized.trim().replace(/[.,!?]+$/, '').trim();
+  if (/^(?:(?:illa|illai|no)[\s,]+)?(b|be|bee|b[\s-]*face|b[\s-]*phase)$/i.test(trimmed)) return 'B-Phase';
+  if (/^(?:(?:illa|illai|no)[\s,]+)?(r|are|our|r[\s-]*face|r[\s-]*phase|rpsc)$/i.test(trimmed)) return 'R-Phase';
+  if (/^(?:(?:illa|illai|no)[\s,]+)?(y|why|y[\s-]*face|y[\s-]*phase)$/i.test(trimmed)) return 'Y-Phase';
   return null;
 }
 
